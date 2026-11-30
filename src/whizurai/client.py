@@ -51,6 +51,7 @@ from .types import (
     RunLogEntry,
     SavedOutcomeResult,
     StatusResponse,
+    StoredFile,
     TimeoutError,
     TranscriptionPendingError,
     Trigger,
@@ -61,7 +62,7 @@ from .types import (
 
 logger = logging.getLogger(__name__)
 
-SDK_VERSION = "2.15.0"
+SDK_VERSION = "2.16.0"
 
 
 class WhizuraiClient:
@@ -106,6 +107,7 @@ class WhizuraiClient:
         self.artifacts = ArtifactsResource(self)
         self.triggers = TriggersResource(self)
         self.outcomes = OutcomesResource(self)
+        self.files = FilesResource(self)
 
         logger.info("Initialized Whizurai client for %s", self.base_url)
 
@@ -1075,6 +1077,61 @@ def create_client_from_env() -> WhizuraiClient:
     return create_client(
         ClientConfig(api_key=api_key, base_url=base_url, inference_base_url=inference_base_url)
     )
+
+
+class FilesResource:
+    """Upload the files a run takes and download files by id."""
+
+    def __init__(self, client: WhizuraiClient):
+        self._client = client
+
+    async def upload(self, data: bytes, filename: str, content_type: str) -> StoredFile:
+        """Upload one file, at most 50 MB (``POST /v1/files``, ``write`` scope).
+
+        Pass the returned ``id`` or ``url`` as a file or image input of a run.
+        """
+        response = await self._client.client.post(
+            "/v1/files",
+            files={"file": (filename, data, content_type)},
+            # Not the client's JSON default: httpx sets the multipart boundary.
+            headers=self._multipart_headers(),
+            timeout=max(self._client.timeout, 120.0),
+        )
+        return StoredFile(**self._body(response)["file"])
+
+    async def get(self, file_id: str) -> StoredFile:
+        """One file's metadata (``GET /v1/files/{id}``, ``read`` scope)."""
+        data = await self._client._make_request("GET", f"/v1/files/{quote(file_id, safe='')}")
+        return StoredFile(**data["file"])
+
+    async def download(self, file_id: str) -> bytes:
+        """A file's bytes (``GET /v1/files/{id}/download``, ``read`` scope)."""
+        response = await self._client.client.get(
+            f"/v1/files/{quote(file_id, safe='')}/download", timeout=self._client.timeout
+        )
+        self._check(response)
+        return response.content
+
+    def _multipart_headers(self) -> Dict[str, str]:
+        return {"Content-Type": f"multipart/form-data; boundary={self._BOUNDARY}"}
+
+    _BOUNDARY = "whizurai-file-upload"
+
+    def _check(self, response: httpx.Response) -> None:
+        if 200 <= response.status_code < 300:
+            return
+        message = self._client._error_message(
+            self._client._safe_json(response), response.reason_phrase
+        )
+        if response.status_code in (401, 403):
+            raise AuthenticationError(message)
+        if response.status_code == 404:
+            raise NotFoundError(message)
+        raise APIError(message, status_code=response.status_code)
+
+    def _body(self, response: httpx.Response) -> Dict[str, Any]:
+        self._check(response)
+        return response.json()
 
 
 class OutcomesResource:

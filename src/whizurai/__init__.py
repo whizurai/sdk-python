@@ -45,6 +45,7 @@ from .types import (
     VIDEO_MULTI_SHOT,
     APIError,
     Artifact,
+    StoredFile,
     AudioTranscriptionResponse,
     AuthenticationError,
     Capability,
@@ -115,7 +116,7 @@ from .types import (
     total_duration_seconds,
 )
 
-__version__ = "2.15.0"
+__version__ = "2.16.0"
 __author__ = "Whizurai Labs"
 __email__ = "dev@whizurai.com"
 
@@ -131,6 +132,7 @@ __all__ = [
     "APIError",
     # Artifacts
     "Artifact",
+    "StoredFile",
     "ArtifactsResource",
     "AudioTranscriptionResponse",
     "AuthenticationError",
