@@ -80,6 +80,8 @@ from .types import (
     OutcomeRun,
     OutcomeRunEvent,
     OutcomeRunHandle,
+    OutcomeRunResult,
+    SavedOutcomeResult,
     RateLimitError,
     RerankResponse,
     RerankResult,
@@ -113,7 +115,7 @@ from .types import (
     total_duration_seconds,
 )
 
-__version__ = "2.14.0"
+__version__ = "2.15.0"
 __author__ = "Whizurai Labs"
 __email__ = "dev@whizurai.com"
 
@@ -169,6 +171,8 @@ __all__ = [
     "OutcomeRun",
     "OutcomeRunEvent",
     "OutcomeRunHandle",
+    "OutcomeRunResult",
+    "SavedOutcomeResult",
     "OutcomesResource",
     "RateLimitError",
     "RerankResponse",

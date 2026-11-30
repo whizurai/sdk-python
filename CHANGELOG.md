@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.15.0
+
+### Added
+
+- `outcomes.results(run_id)` and `outcomes.save_result(run_id, key)`; `OutcomeRunResult`,
+  `SavedOutcomeResult`, `OutcomeRun.app_id`.
+
+### Fixed
+
+- `OutcomeRun.acu_consumed` is a float: the platform returns decimal ACU, which failed validation.
+
 ## 2.14.0
 
 ### Added
