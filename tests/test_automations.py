@@ -17,6 +17,7 @@ def client():
             "automation": {"id": "a"},
             "execution": {"id": "e"},
             "executions": [],
+            "targets": [{"slug": "x"}],
             "budget": {"dailyLimitAcu": 5},
         }
     )
@@ -50,3 +51,10 @@ async def test_paths(client):
     await client.automations.update("a", {"enabled": False})
     await client.automations.list()
     await client.automations.budget()
+
+
+async def test_targets(client):
+    assert (await client.automations.targets("workflow", target="x"))[0]["slug"] == "x"
+    call = client._make_request.call_args
+    assert call[0] == ("GET", "/v1/automations/targets")
+    assert call.kwargs["params"] == {"kind": "workflow", "target": "x"}
