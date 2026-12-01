@@ -58,3 +58,11 @@ async def test_targets(client):
     call = client._make_request.call_args
     assert call[0] == ("GET", "/v1/automations/targets")
     assert call.kwargs["params"] == {"kind": "workflow", "target": "x"}
+
+
+async def test_create_event_follows_the_source(client):
+    saved = {"kind": "saved_asset", "outcomeId": "o", "version": "any"}
+    await client.automations.create("n", saved, ACTION)
+    assert client._make_request.call_args.kwargs["data"]["event"] == "asset.saved"
+    await client.automations.create("n", {"kind": "outcome", "outcomeId": "o", "version": "v1"}, ACTION)
+    assert client._make_request.call_args.kwargs["data"]["event"] == "run.succeeded"

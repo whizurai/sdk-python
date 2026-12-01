@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.19.0
+
+### Added
+
+- `client.automations.create` takes the `saved_asset` source; its event defaults to `asset.saved`.
+
 ## 2.18.0
 
 ### Added
