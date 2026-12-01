@@ -62,7 +62,7 @@ from .types import (
 
 logger = logging.getLogger(__name__)
 
-SDK_VERSION = "2.18.0"
+SDK_VERSION = "2.19.0"
 
 
 class WhizuraiClient:
@@ -1299,7 +1299,7 @@ class AutomationsResource:
         source: Dict[str, Any],
         action: Dict[str, Any],
         *,
-        event: str = "run.succeeded",
+        event: Optional[str] = None,
         enabled: bool = True,
         daily_limit_acu: Optional[float] = None,
         app_id: Optional[str] = None,
@@ -1307,7 +1307,7 @@ class AutomationsResource:
         """Save a rule. It acts on runs that finish afterwards. Not retried: a repeat is a second rule."""
         data = {
             "name": name,
-            "event": event,
+            "event": event or ("asset.saved" if source.get("kind") == "saved_asset" else "run.succeeded"),
             "source": source,
             "action": action,
             "enabled": enabled,
