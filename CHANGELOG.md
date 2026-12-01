@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.17.0
+
+### Added
+
+- `client.automations`: rules that start an outcome when another finishes, one-shots over
+  one exact run, executions, retry, test and the app's daily budget (`/v1/automations`).
+
 ## 2.16.0
 
 ### Added
