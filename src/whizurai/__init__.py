@@ -96,6 +96,7 @@ from .types import (
     SpeechWarning,
     SpeechWordTiming,
     StatusResponse,
+    StoredFile,
     SubjectReference,
     TimeoutError,
     TranscriptionPendingError,
@@ -115,7 +116,7 @@ from .types import (
     total_duration_seconds,
 )
 
-__version__ = "2.15.0"
+__version__ = "2.16.0"
 __author__ = "Whizurai Labs"
 __email__ = "dev@whizurai.com"
 
@@ -190,6 +191,7 @@ __all__ = [
     "SpeechWarning",
     "SpeechWordTiming",
     "StatusResponse",
+    "StoredFile",
     "SubjectReference",
     "TimeoutError",
     "TranscriptionPendingError",
