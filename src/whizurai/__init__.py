@@ -27,6 +27,7 @@ Features:
 
 from .client import (
     ArtifactsResource,
+    AutomationsResource,
     CapabilitiesResource,
     OutcomesResource,
     RunsResource,
@@ -115,7 +116,7 @@ from .types import (
     total_duration_seconds,
 )
 
-__version__ = "2.15.0"
+__version__ = "2.17.0"
 __author__ = "Whizurai Labs"
 __email__ = "dev@whizurai.com"
 
@@ -134,6 +135,7 @@ __all__ = [
     "ArtifactsResource",
     "AudioTranscriptionResponse",
     "AuthenticationError",
+    "AutomationsResource",
     "CapabilitiesResource",
     # Capabilities
     "Capability",

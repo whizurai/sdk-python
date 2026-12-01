@@ -61,7 +61,7 @@ from .types import (
 
 logger = logging.getLogger(__name__)
 
-SDK_VERSION = "2.15.0"
+SDK_VERSION = "2.17.0"
 
 
 class WhizuraiClient:
@@ -106,6 +106,7 @@ class WhizuraiClient:
         self.artifacts = ArtifactsResource(self)
         self.triggers = TriggersResource(self)
         self.outcomes = OutcomesResource(self)
+        self.automations = AutomationsResource(self)
 
         logger.info("Initialized Whizurai client for %s", self.base_url)
 
@@ -1197,3 +1198,125 @@ class OutcomesResource:
         """The durable event trail, oldest first, at most 1000 (``GET .../events``)."""
         data = await self._client._make_request("GET", self._run_path(run_id, "/events"))
         return [OutcomeRunEvent.model_validate(e) for e in (data or {}).get("events", [])]
+
+
+class AutomationsResource:
+    """When an outcome run finishes, start another with its results (``/v1/automations``).
+
+    Sources, actions and mappings are the platform's JSON (camelCase), documented in
+    whizai-platform ``docs/automations.md``; a setting it does not support is refused.
+    An app-bound API key implies the app; any other caller passes ``app_id``.
+    """
+
+    def __init__(self, client: WhizuraiClient):
+        self._client = client
+
+    async def _call(
+        self,
+        method: str,
+        *parts: str,
+        app_id: Optional[str] = None,
+        data: Optional[Dict[str, Any]] = None,
+        params: Optional[Dict[str, Any]] = None,
+        retries: Optional[int] = None,
+    ) -> Dict[str, Any]:
+        path = "/v1/automations" + "".join(f"/{quote(part, safe='')}" for part in parts)
+        query = {k: v for k, v in {"appId": app_id, **(params or {})}.items() if v is not None}
+        kwargs: Dict[str, Any] = {"params": query}
+        if data is not None:
+            kwargs["data"] = data
+        if retries is not None:
+            kwargs["retries"] = retries
+        return await self._client._make_request(method, path, **kwargs)
+
+    async def list(self, app_id: Optional[str] = None) -> Dict[str, Any]:
+        """``{"automations": [...], "budget": {...}}``."""
+        return await self._call("GET", app_id=app_id)
+
+    async def get(self, automation_id: str, app_id: Optional[str] = None) -> Dict[str, Any]:
+        return (await self._call("GET", automation_id, app_id=app_id))["automation"]
+
+    async def create(
+        self,
+        name: str,
+        source: Dict[str, Any],
+        action: Dict[str, Any],
+        *,
+        event: str = "run.succeeded",
+        enabled: bool = True,
+        daily_limit_acu: Optional[float] = None,
+        app_id: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Save a rule. It acts on runs that finish afterwards. Not retried: a repeat is a second rule."""
+        data = {
+            "name": name,
+            "event": event,
+            "source": source,
+            "action": action,
+            "enabled": enabled,
+            "dailyLimitAcu": daily_limit_acu,
+        }
+        return await self._call("POST", app_id=app_id, data=data, retries=0)
+
+    async def update(
+        self, automation_id: str, changes: Dict[str, Any], app_id: Optional[str] = None
+    ) -> Dict[str, Any]:
+        """Change a rule; any change is a new revision."""
+        return await self._call("PUT", automation_id, app_id=app_id, data=changes)
+
+    async def delete(self, automation_id: str, app_id: Optional[str] = None) -> None:
+        await self._call("DELETE", automation_id, app_id=app_id)
+
+    async def test(
+        self, automation_id: str, run_id: str, app_id: Optional[str] = None
+    ) -> Dict[str, Any]:
+        """Would this run have matched, and with what input?"""
+        return await self._call("POST", automation_id, "test", app_id=app_id, data={"runId": run_id})
+
+    async def one_shot(
+        self,
+        name: str,
+        mode: str,
+        run_id: str,
+        action: Dict[str, Any],
+        *,
+        client_request_id: Optional[str] = None,
+        app_id: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """One run from one exact run. The same ``client_request_id`` is the same execution."""
+        data = {
+            "name": name,
+            "mode": mode,
+            "clientRequestId": client_request_id or str(uuid.uuid4()),
+            "source": {"kind": "outcome_run", "runId": run_id},
+            "action": action,
+        }
+        return await self._call("POST", "one-shots", app_id=app_id, data=data)
+
+    async def executions(
+        self,
+        *,
+        automation_id: Optional[str] = None,
+        source_run_id: Optional[str] = None,
+        limit: Optional[int] = None,
+        app_id: Optional[str] = None,
+    ) -> List[Dict[str, Any]]:
+        params = {"automationId": automation_id, "sourceRunId": source_run_id, "limit": limit}
+        return (await self._call("GET", "executions", app_id=app_id, params=params))["executions"]
+
+    async def retry(self, execution_id: str, app_id: Optional[str] = None) -> Dict[str, Any]:
+        """Resume a blocked or failed execution. It still starts at most one run."""
+        data = await self._call("POST", "executions", execution_id, "retry", app_id=app_id, data={})
+        return data["execution"]
+
+    async def budget(self, app_id: Optional[str] = None) -> Dict[str, Any]:
+        return (await self._call("GET", "budget", app_id=app_id))["budget"]
+
+    async def set_budget(
+        self, daily_limit_acu: float, app_id: Optional[str] = None
+    ) -> Dict[str, Any]:
+        """ACU per UTC day, shared by every automation in the app."""
+        data = await self._call(
+            "PUT", "budget", app_id=app_id, data={"dailyLimitAcu": daily_limit_acu}
+        )
+        return data["budget"]
