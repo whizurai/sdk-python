@@ -62,7 +62,7 @@ from .types import (
 
 logger = logging.getLogger(__name__)
 
-SDK_VERSION = "2.17.0"
+SDK_VERSION = "2.18.0"
 
 
 class WhizuraiClient:
@@ -1349,6 +1349,16 @@ class AutomationsResource:
             "action": action,
         }
         return await self._call("POST", "one-shots", app_id=app_id, data=data)
+
+    async def targets(
+        self, kind: str, *, target: Optional[str] = None, app_id: Optional[str] = None
+    ) -> List[Dict[str, Any]]:
+        """Capabilities or workflows (``kind``) an automation here may run.
+
+        ``target`` returns one, with each version's inputs.
+        """
+        params = {"kind": kind, "target": target}
+        return (await self._call("GET", "targets", app_id=app_id, params=params))["targets"]
 
     async def executions(
         self,
