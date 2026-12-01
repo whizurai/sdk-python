@@ -505,6 +505,7 @@ class OutcomeRun(BaseModel):
     model_config = ConfigDict(extra="allow", populate_by_name=True)
 
     id: str
+    app_id: Optional[str] = Field(default=None, alias="appId")
     status: str
     interactive: bool = False
     outcome_slug: Optional[str] = Field(default=None, alias="outcomeSlug")
@@ -515,9 +516,32 @@ class OutcomeRun(BaseModel):
     error_message: Optional[str] = Field(default=None, alias="errorMessage")
     error_code: Optional[str] = Field(default=None, alias="errorCode")
     estimated_acu: Optional[int] = Field(default=None, alias="estimatedACU")
-    acu_consumed: Optional[int] = Field(default=None, alias="acuConsumed")
+    acu_consumed: Optional[float] = Field(default=None, alias="acuConsumed")
     started_at: Optional[str] = Field(default=None, alias="startedAt")
     completed_at: Optional[str] = Field(default=None, alias="completedAt")
+
+
+class OutcomeRunResult(BaseModel):
+    """One result of a successful run (``GET /v1/outcomes/runs/{id}/results``)."""
+
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+
+    key: str
+    label: str
+    kind: str
+    value: Any = None
+    auto_save: bool = Field(default=False, alias="autoSave")
+    artifact_id: Optional[str] = Field(default=None, alias="artifactId")
+
+
+class SavedOutcomeResult(BaseModel):
+    """A result saved to Assets; repeats return the same ``artifact_id``."""
+
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+
+    artifact_id: str = Field(alias="artifactId")
+    app_id: str = Field(alias="appId")
+    created: bool
 
 
 #: Outcome run statuses at which the run is finished (matches sdk-js

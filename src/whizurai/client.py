@@ -43,11 +43,13 @@ from .types import (
     OutcomeRun,
     OutcomeRunEvent,
     OutcomeRunHandle,
+    OutcomeRunResult,
     RateLimitError,
     RerankResponse,
     RerankResult,
     Run,
     RunLogEntry,
+    SavedOutcomeResult,
     StatusResponse,
     TimeoutError,
     TranscriptionPendingError,
@@ -59,7 +61,7 @@ from .types import (
 
 logger = logging.getLogger(__name__)
 
-SDK_VERSION = "2.14.0"
+SDK_VERSION = "2.15.0"
 
 
 class WhizuraiClient:
@@ -1146,6 +1148,18 @@ class OutcomesResource:
                     f"Outcome run {run_id} did not finish within {timeout}s"
                 )
             await asyncio.sleep(interval)
+
+    async def results(self, run_id: str) -> List[OutcomeRunResult]:
+        """Results of a successful run, each with the asset it already is (``GET .../results``)."""
+        data = await self._client._make_request("GET", self._run_path(run_id, "/results"))
+        return [OutcomeRunResult.model_validate(row) for row in data.get("results", [])]
+
+    async def save_result(self, run_id: str, key: str) -> SavedOutcomeResult:
+        """Save one result to Assets (``POST .../results/{key}/save``). Safe to repeat."""
+        data = await self._client._make_request(
+            "POST", self._run_path(run_id, f"/results/{quote(key, safe='')}/save"), data={}
+        )
+        return SavedOutcomeResult.model_validate(data)
 
     async def workspace(self, run_id: str) -> Dict[str, Any]:
         """Server-derived state of an interactive run (``GET .../workspace``), camelCase keys."""
