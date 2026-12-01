@@ -5,7 +5,8 @@
 ### Added
 
 - `client.automations.targets(kind)`: the capabilities or workflows an automation may run.
-  Actions may be `run_capability` or `run_workflow` (`/v1/automations`).
+  Actions may be `run_capability` or `run_workflow`, and sources `capability` or `workflow`
+  (`/v1/automations`).
 
 ## 2.17.0
 
