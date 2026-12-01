@@ -159,6 +159,19 @@ class Artifact(BaseModel):
     created_at: Optional[datetime] = Field(default=None, alias="createdAt")
 
 
+class StoredFile(BaseModel):
+    """A file stored for the caller's organization (``/v1/files``)."""
+
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+
+    id: str
+    url: Optional[str] = None
+    filename: Optional[str] = None
+    content_type: Optional[str] = Field(default=None, alias="contentType")
+    size_bytes: Optional[int] = Field(default=None, alias="sizeBytes")
+    created_at: Optional[datetime] = Field(default=None, alias="createdAt")
+
+
 class ListArtifactsResponse(BaseModel):
     """List of artifacts."""
 

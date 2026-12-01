@@ -7,6 +7,14 @@
 - `client.automations`: rules that start an outcome when another finishes, one-shots over
   one exact run, executions, retry, test and the app's daily budget (`/v1/automations`).
 
+## 2.16.0
+
+### Added
+
+- `client.files`: `upload(data, filename, content_type)` (`POST /v1/files`), `get(file_id)` and
+  `download(file_id)`. Pass an uploaded file's `id` or `url` as a file or image input of a run.
+  Matches sdk-js 3.15.0 `client.files`.
+
 ## 2.15.0
 
 ### Added
