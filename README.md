@@ -52,12 +52,39 @@ asyncio.run(main())
 | `client.capabilities` | `list`, `get`, `run`, `dry_run` |
 | `client.runs` | `get`, `list`, `logs`, `artifacts`, `poll_until_done` |
 | `client.artifacts` | `list`, `get` |
-| `client.triggers` | `list`, `get`, `create`, `update`, `delete`, `test` |
 | `client.outcomes` | `run`, `get_run`, `poll_until_done`, `workspace`, `command`, `invocation`, `events` |
+| `client.automations` | `list`, `get`, `create`, `update`, `delete`, `test`, `one_shot`, `run_source`, `targets`, `executions`, `retry`, `budget`, `set_budget` |
+| `client.files` | `upload`, `get`, `download` |
+| `client.triggers` | **Deprecated** — the platform removed `/v1/triggers`; use `client.automations` |
 
 Plus `client.health_check()`, `client.get_status()`, `client.ping()`, and the
 direct-inference methods `client.embed()` / `client.rerank()` /
 `client.transcribe()` below.
+
+## Automations
+
+An automation starts an outcome, capability or workflow when a run finishes, a step
+succeeds, a schedule comes round, a result is saved to Assets or a primitive is created.
+Sources, actions and mappings are the platform's JSON (whizai-platform `docs/automations.md`);
+`create` picks the event from the source's kind unless you pass `event`.
+
+```python
+action = {
+    "type": "run_workflow",
+    "workflow": "daily-digest",
+    "version": "latest",
+    "inputs": {"day": {"from": "schedule", "field": "date"}},
+}
+schedule = {"kind": "schedule", "cron": "0 9 * * 1-5", "timezone": "America/Los_Angeles", "missed": "skip"}
+created = await client.automations.create("Morning digest", schedule, action)
+print(created["automation"]["nextRunAt"])
+
+# One downstream run from one exact capability or workflow run.
+found = await client.automations.run_source("run_abc123")
+await client.automations.one_shot(
+    "Digest this run", "use_results", found["source"]["runId"], action, kind=found["source"]["kind"]
+)
+```
 
 ## Interactive outcome runs
 

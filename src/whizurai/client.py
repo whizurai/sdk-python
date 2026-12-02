@@ -1,16 +1,18 @@
 """
 Whizurai Python SDK Client
 
-Capability-first async client for the Whizurai Platform. The client exposes five
-resources — ``capabilities``, ``runs``, ``artifacts``, ``triggers``, ``outcomes`` —
-mirroring the platform's public REST surface (``/v1/capabilities/:id/execute``,
-``/v1/workflow-runs``, ``/v1/artifacts``, ``/v1/triggers``, ``/v1/outcomes``).
+Capability-first async client for the Whizurai Platform. The client exposes
+resources — ``capabilities``, ``runs``, ``artifacts``, ``outcomes``, ``automations``,
+``files`` — mirroring the platform's public REST surface (``/v1/capabilities/:id/execute``,
+``/v1/workflow-runs``, ``/v1/artifacts``, ``/v1/outcomes``, ``/v1/automations``,
+``/v1/files``). ``triggers`` is deprecated: the platform removed ``/v1/triggers``.
 """
 
 import asyncio
 import json
 import logging
 import uuid
+import warnings
 from typing import Any, AsyncIterator, Dict, List, Optional, Union
 from urllib.parse import quote, urljoin, urlsplit
 
@@ -980,15 +982,30 @@ class ArtifactsResource:
 
 
 class TriggersResource:
-    """Manage event-driven triggers that execute capabilities."""
+    """Manage event-driven triggers that execute capabilities.
+
+    .. deprecated:: 2.19.0
+        The platform removed ``/v1/triggers`` (whizai-platform #1205), so every call
+        answers 404. Use ``client.automations``. Removed in the next major version.
+    """
 
     def __init__(self, client: WhizuraiClient):
         self._client = client
+
+    @staticmethod
+    def _deprecated() -> None:
+        warnings.warn(
+            "client.triggers is deprecated: the platform removed /v1/triggers. "
+            "Use client.automations.",
+            DeprecationWarning,
+            stacklevel=3,
+        )
 
     async def list(
         self, app_id: Optional[str] = None, enabled: Optional[bool] = None
     ) -> ListTriggersResponse:
         """List triggers, optionally filtered by app/enabled state."""
+        self._deprecated()
         params: Dict[str, Any] = {"appId": app_id}
         if enabled is not None:
             params["enabled"] = "true" if enabled else "false"
@@ -997,6 +1014,7 @@ class TriggersResource:
 
     async def get(self, trigger_id: str) -> Trigger:
         """Fetch a single trigger by id."""
+        self._deprecated()
         data = await self._client._make_request("GET", f"/v1/triggers/{trigger_id}")
         return Trigger(**data)
 
@@ -1011,6 +1029,7 @@ class TriggersResource:
         description: Optional[str] = None,
     ) -> Trigger:
         """Create a new trigger."""
+        self._deprecated()
         body: Dict[str, Any] = {
             "name": name,
             "eventType": event_type,
@@ -1027,6 +1046,7 @@ class TriggersResource:
 
     async def update(self, trigger_id: str, **changes: Any) -> Trigger:
         """Update an existing trigger (partial). Accepts snake_case kwargs."""
+        self._deprecated()
         alias = {
             "event_type": "eventType",
             "action_type": "actionType",
@@ -1040,12 +1060,14 @@ class TriggersResource:
 
     async def delete(self, trigger_id: str) -> None:
         """Delete a trigger."""
+        self._deprecated()
         await self._client._make_request("DELETE", f"/v1/triggers/{trigger_id}")
 
     async def test(
         self, trigger_id: str, payload: Optional[Dict[str, Any]] = None
     ) -> Dict[str, Any]:
         """Fire a trigger against a sample event payload to validate it."""
+        self._deprecated()
         return await self._client._make_request(
             "POST", f"/v1/triggers/{trigger_id}/test", data=payload or {}
         )
@@ -1257,8 +1279,17 @@ class OutcomesResource:
         return [OutcomeRunEvent.model_validate(e) for e in (data or {}).get("events", [])]
 
 
+_DEFAULT_EVENTS = {
+    "saved_asset": "asset.saved",
+    "step": "step.succeeded",
+    "schedule": "schedule.fired",
+    "primitive": "primitive.created",
+}
+
+
 class AutomationsResource:
-    """When an outcome run finishes, start another with its results (``/v1/automations``).
+    """When a run finishes, a step succeeds, a schedule comes round, a result is saved or a
+    primitive is created, start an outcome, capability or workflow (``/v1/automations``).
 
     Sources, actions and mappings are the platform's JSON (camelCase), documented in
     whizai-platform ``docs/automations.md``; a setting it does not support is refused.
@@ -1304,10 +1335,14 @@ class AutomationsResource:
         daily_limit_acu: Optional[float] = None,
         app_id: Optional[str] = None,
     ) -> Dict[str, Any]:
-        """Save a rule. It acts on runs that finish afterwards. Not retried: a repeat is a second rule."""
+        """Save a rule. It acts on runs that finish afterwards. Not retried: a repeat is a second rule.
+
+        ``event`` defaults by the source's kind: ``asset.saved``, ``step.succeeded``,
+        ``schedule.fired`` or ``primitive.created`` for those sources, else ``run.succeeded``.
+        """
         data = {
             "name": name,
-            "event": event or ("asset.saved" if source.get("kind") == "saved_asset" else "run.succeeded"),
+            "event": event or _DEFAULT_EVENTS.get(source.get("kind", ""), "run.succeeded"),
             "source": source,
             "action": action,
             "enabled": enabled,
@@ -1337,15 +1372,20 @@ class AutomationsResource:
         run_id: str,
         action: Dict[str, Any],
         *,
+        kind: str = "outcome_run",
         client_request_id: Optional[str] = None,
         app_id: Optional[str] = None,
     ) -> Dict[str, Any]:
-        """One run from one exact run. The same ``client_request_id`` is the same execution."""
+        """One run from one exact run. The same ``client_request_id`` is the same execution.
+
+        ``kind`` is ``outcome_run``, ``capability_run`` or ``workflow_run``; ``run_source``
+        says which a capability or workflow run page is.
+        """
         data = {
             "name": name,
             "mode": mode,
             "clientRequestId": client_request_id or str(uuid.uuid4()),
-            "source": {"kind": "outcome_run", "runId": run_id},
+            "source": {"kind": kind, "runId": run_id},
             "action": action,
         }
         return await self._call("POST", "one-shots", app_id=app_id, data=data)
@@ -1359,6 +1399,14 @@ class AutomationsResource:
         """
         params = {"kind": kind, "target": target}
         return (await self._call("GET", "targets", app_id=app_id, params=params))["targets"]
+
+    async def run_source(self, run_id: str, app_id: Optional[str] = None) -> Dict[str, Any]:
+        """What a capability or workflow run page can be a one-shot's source as.
+
+        ``{"source": {"kind": "capability_run" | "workflow_run", "runId": ...}, "status": ...,
+        "outputs": [...]}``. 404 ``NOT_A_SOURCE`` when it cannot be one here.
+        """
+        return await self._call("GET", "run-source", run_id, app_id=app_id)
 
     async def executions(
         self,
