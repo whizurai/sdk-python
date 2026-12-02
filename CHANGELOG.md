@@ -5,6 +5,17 @@
 ### Added
 
 - `client.automations.create` takes the `saved_asset` source; its event defaults to `asset.saved`.
+- `client.automations.create` takes the `step`, `schedule` and `primitive` sources; the event
+  defaults to `step.succeeded`, `schedule.fired` and `primitive.created`. Mappings may read
+  `{"from": "schedule"}` and `{"from": "primitive"}`; an automation carries `nextRunAt`.
+- `client.automations.one_shot(..., kind=)`: one exact `capability_run` or `workflow_run`, not
+  only an outcome run. `client.automations.run_source(run_id)`
+  (`GET /v1/automations/run-source/:runId`) says which a run page is.
+
+### Deprecated
+
+- `client.triggers`: the platform removed `/v1/triggers` (whizai-platform #1205); each call now
+  emits a `DeprecationWarning`. Use `client.automations`. Removed in the next major version.
 
 ## 2.18.0
 
