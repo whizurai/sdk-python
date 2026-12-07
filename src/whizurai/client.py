@@ -13,7 +13,7 @@ import json
 import logging
 import uuid
 import warnings
-from typing import Any, AsyncIterator, Dict, List, Optional, Union
+from typing import Any, AsyncIterator, Dict, List, Literal, Optional, Union
 from urllib.parse import quote, urljoin, urlsplit
 
 import httpx
@@ -46,6 +46,7 @@ from .types import (
     OutcomeRunEvent,
     OutcomeRunHandle,
     OutcomeRunResult,
+    PrivateStoragePolicy,
     RateLimitError,
     RerankResponse,
     RerankResult,
@@ -64,7 +65,7 @@ from .types import (
 
 logger = logging.getLogger(__name__)
 
-SDK_VERSION = "2.19.0"
+SDK_VERSION = "2.20.0"
 
 
 class WhizuraiClient:
@@ -1108,7 +1109,7 @@ class FilesResource:
     def __init__(self, client: WhizuraiClient):
         self._client = client
 
-    async def upload(self, data: bytes, filename: str, content_type: str) -> StoredFile:
+    async def upload(self, data: bytes, filename: str, content_type: str, *, storage_access: Optional[Literal["private"]] = None) -> StoredFile:
         """Upload one file, at most 50 MB (``POST /v1/files``, ``write`` scope).
 
         Pass the returned ``id`` or ``url`` as a file or image input of a run.
@@ -1116,11 +1117,17 @@ class FilesResource:
         response = await self._client.client.post(
             "/v1/files",
             files={"file": (filename, data, content_type)},
+            data={"storageAccess": storage_access} if storage_access else None,
             # Not the client's JSON default: httpx sets the multipart boundary.
             headers=self._multipart_headers(),
             timeout=max(self._client.timeout, 120.0),
         )
         return StoredFile(**self._body(response)["file"])
+
+    async def privacy(self) -> PrivateStoragePolicy:
+        """Check private storage before sending inputs or spending processing credits."""
+        data = await self._client._make_request("GET", "/v1/files/privacy")
+        return PrivateStoragePolicy(**data)
 
     async def get(self, file_id: str) -> StoredFile:
         """One file's metadata (``GET /v1/files/{id}``, ``read`` scope)."""

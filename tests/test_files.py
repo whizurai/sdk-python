@@ -19,6 +19,8 @@ def client(seen):
 
     def handler(request: httpx.Request) -> httpx.Response:
         seen.append(request)
+        if request.url.path == "/v1/files/privacy":
+            return httpx.Response(200, json={"storage": {"access": "private-signed-v1", "ready": True, "grantSeconds": 604800}})
         if request.method == "POST":
             return httpx.Response(201, json={"file": {"id": "f1", "contentType": "image/svg+xml", "sizeBytes": 6}})
         if request.url.path.endswith("/download"):
@@ -51,3 +53,10 @@ async def test_get_and_download(client, seen):
     assert await client.files.download("f1") == b"<svg/>"
     with pytest.raises(NotFoundError):
         await client.files.download("missing")
+
+
+async def test_private_readiness_and_upload(client, seen):
+    assert (await client.files.privacy()).storage.ready is True
+    assert seen[-1].url.path == "/v1/files/privacy"
+    await client.files.upload(b"<svg/>", "pet.svg", "image/svg+xml", storage_access="private")
+    assert b'name="storageAccess"' in seen[-1].content and b'private' in seen[-1].content
