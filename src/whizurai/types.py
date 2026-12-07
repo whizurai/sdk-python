@@ -1270,3 +1270,14 @@ class ImageGenerateReference(BaseModel):
     strength: float
 
     model_config = ConfigDict(extra="allow")
+
+
+class PrivateStorageDetails(BaseModel):
+    access: Literal["private-signed-v1"]
+    ready: Literal[True]
+    grant_seconds: int = Field(alias="grantSeconds")
+
+
+class PrivateStoragePolicy(BaseModel):
+    """Verified private storage for the API key's application; unavailable storage raises."""
+    storage: PrivateStorageDetails
