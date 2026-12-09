@@ -188,6 +188,29 @@ class TestSpeechSynthesize:
             "seed": 7,
         }
 
+    def test_qwen3_tts_design_input_wire_names(self):
+        import pytest
+        from pydantic import ValidationError as PydanticValidationError
+
+        from whizurai import SpeechSynthesizeInput
+
+        body = SpeechSynthesizeInput(
+            text="Good morning.",
+            engine="qwen3-tts-design",
+            voice_description="A deep, slow, gravelly older man.",
+            seed=7,
+        ).model_dump(by_alias=True, exclude_none=True)
+        assert body == {
+            "text": "Good morning.",
+            "engine": "qwen3-tts-design",
+            "voiceDescription": "A deep, slow, gravelly older man.",
+            "seed": 7,
+        }
+        with pytest.raises(PydanticValidationError):
+            SpeechSynthesizeInput(
+                text="x", engine="qwen3-tts-design", voice_description="d" * 601
+            )
+
     def test_reference_text_bounds(self):
         import pytest
         from pydantic import ValidationError as PydanticValidationError
