@@ -158,6 +158,7 @@ serialize the typed input with `model_dump(by_alias=True, exclude_none=True)`.
 | `kokoro` | `voice` preset (required) | `speed` | `None` |
 | `chatterbox` | default, or `reference_audio_artifact_id` | `exaggeration`, `cfg_weight` | `perth` |
 | `qwen3-tts` | `reference_audio_artifact_id` **and** `reference_text` (both required) | none | `None` |
+| `qwen3-tts-design` | `voice_description` (required): a voice made from words, no recording | none | `None` |
 
 `seed` and `priority` are accepted for every engine. The platform refuses an
 option an engine does not take (400 `invalid_option`); the SDK checks field
@@ -179,6 +180,11 @@ run = await client.capabilities.run(SPEECH_SYNTHESIZE, body)
 `SpeechSynthesizeResult.reference_audio_sha256` / `reference_text_sha256` are
 what the worker actually conditioned on (`None` when no reference was used;
 never `None` for `qwen3-tts`).
+
+`qwen3-tts-design` makes a new voice from `voice_description`; another `seed`
+gives another speaker and `served_voice` is `designed`. To keep one, clone it:
+pass the designed run's audio artifact as `reference_audio_artifact_id` and its
+text as `reference_text` to `qwen3-tts`.
 
 `SpeechSynthesizeResult.words` and `.timing` give word timing for read-along:
 each word's `start_ms` / `end_ms` in the audio and its `[char_start, char_end)`

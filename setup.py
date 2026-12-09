@@ -15,7 +15,7 @@ if requirements_file.exists():
 
 setup(
     name="whizurai-sdk",
-    version="2.20.0",
+    version="2.21.0",
     author="Whizurai",
     author_email="dev@whizurai.com",
     description="Official Python SDK for the Whizurai Platform",

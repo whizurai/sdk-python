@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.21.0
+
+### Added
+
+- `speech:synthesize@v3`: `SpeechEngine` gains `qwen3-tts-design` and `SpeechSynthesizeInput`
+  gains `voice_description` (wire `voiceDescription`): a voice made from a description;
+  `served_voice` is `designed` (whizai-platform #1244).
+
 ## 2.19.0
 
 ### Added

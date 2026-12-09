@@ -740,7 +740,9 @@ SPEECH_SYNTHESIZE = "speech:synthesize"
 
 #: ``qwen3-tts`` (Qwen3-TTS 1.7B Base) clones a voice from a reference
 #: recording plus its exact transcript; it has no preset voices.
-SpeechEngine = Literal["kokoro", "chatterbox", "qwen3-tts"]
+#: ``qwen3-tts-design`` (Qwen3-TTS 1.7B VoiceDesign, capability v3) makes a
+#: voice from a description in words and reads no recording.
+SpeechEngine = Literal["kokoro", "chatterbox", "qwen3-tts", "qwen3-tts-design"]
 
 #: ``interactive`` is deliberately absent: a call over this capability is never
 #: one a person is waiting on inside a request.
@@ -748,7 +750,7 @@ SpeechPriority = Literal["production", "batch", "backfill"]
 
 
 class SpeechSynthesizeInput(BaseModel):
-    """Input for ``speech:synthesize@v1``."""
+    """Input for ``speech:synthesize@v3``."""
 
     text: str = Field(
         ...,
@@ -765,8 +767,19 @@ class SpeechSynthesizeInput(BaseModel):
         min_length=1,
         max_length=64,
         description=(
-            "kokoro: REQUIRED preset id, e.g. 'af_heart'. chatterbox, qwen3-tts: "
+            "kokoro: REQUIRED preset id, e.g. 'af_heart'. Every other engine: "
             "not accepted."
+        ),
+    )
+    voice_description: Optional[str] = Field(
+        default=None,
+        alias="voiceDescription",
+        min_length=1,
+        max_length=600,
+        description=(
+            "qwen3-tts-design: REQUIRED, and the only voice option it takes. The "
+            "voice in words (register, age, pace, accent, attitude). Another seed "
+            "gives another speaker. Every other engine: not accepted."
         ),
     )
     reference_audio_artifact_id: Optional[str] = Field(
@@ -776,7 +789,7 @@ class SpeechSynthesizeInput(BaseModel):
         max_length=64,
         description=(
             "Reference voice, an artifact owned by the calling app. chatterbox: "
-            "optional. qwen3-tts: REQUIRED. kokoro: not accepted."
+            "optional. qwen3-tts: REQUIRED. kokoro, qwen3-tts-design: not accepted."
         ),
     )
     reference_text: Optional[str] = Field(
@@ -786,7 +799,7 @@ class SpeechSynthesizeInput(BaseModel):
         max_length=2000,
         description=(
             "qwen3-tts: REQUIRED. The exact transcript of the reference recording "
-            "(NFC-normalised by the platform). kokoro, chatterbox: not accepted."
+            "(NFC-normalised by the platform). Every other engine: not accepted."
         ),
     )
     speed: Optional[float] = Field(
@@ -852,7 +865,7 @@ class SpeechTimingProvenance(BaseModel):
 
 
 class SpeechSynthesizeResult(BaseModel):
-    """Output of ``speech:synthesize@v1`` (the audio artifact's metadata).
+    """Output of ``speech:synthesize@v3`` (the audio artifact's metadata).
 
     Everything under "what actually served" comes from the executing worker,
     never from the request or the alias. There is no worker name and no echo of
@@ -875,14 +888,15 @@ class SpeechSynthesizeResult(BaseModel):
     bit_depth: Literal[16] = Field(..., alias="bitDepth")
 
     served_engine: SpeechEngine = Field(..., alias="servedEngine")
-    #: Preset id, ``chatterbox-default``, or ``reference`` (chatterbox with a
-    #: reference, and always for qwen3-tts).
+    #: Preset id, ``chatterbox-default``, ``reference`` (chatterbox with a
+    #: reference, and always for qwen3-tts) or ``designed`` (always for
+    #: qwen3-tts-design).
     served_voice: str = Field(..., alias="servedVoice")
     served_model: str = Field(..., alias="servedModel")
     model_revision: Optional[str] = Field(default=None, alias="modelRevision")
     runtime: str
     device_observed: Optional[str] = Field(default=None, alias="deviceObserved")
-    #: ``perth`` for chatterbox; ``None`` for kokoro and qwen3-tts.
+    #: ``perth`` for chatterbox; ``None`` for kokoro and both qwen engines.
     watermark: Optional[Literal["perth"]] = None
     seed_applied: Optional[int] = Field(default=None, alias="seedApplied")
     attributable: bool
