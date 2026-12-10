@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.22.0
+
+### Added
+
+- `client.speech.register_reference(data, name)` (`POST /v1/speech/references`): register a PCM
+  WAV as an Artifact of the key's application and get the id to send as
+  `reference_audio_artifact_id`. Idempotent per application and per recording; the Artifact
+  does not expire. New type `SpeechReference`.
+
 ## 2.21.0
 
 ### Added

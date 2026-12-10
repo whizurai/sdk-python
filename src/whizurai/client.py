@@ -3,9 +3,9 @@ Whizurai Python SDK Client
 
 Capability-first async client for the Whizurai Platform. The client exposes
 resources — ``capabilities``, ``runs``, ``artifacts``, ``outcomes``, ``automations``,
-``files`` — mirroring the platform's public REST surface (``/v1/capabilities/:id/execute``,
+``files``, ``speech`` — mirroring the platform's public REST surface (``/v1/capabilities/:id/execute``,
 ``/v1/workflow-runs``, ``/v1/artifacts``, ``/v1/outcomes``, ``/v1/automations``,
-``/v1/files``). ``triggers`` is deprecated: the platform removed ``/v1/triggers``.
+``/v1/files``, ``/v1/speech/references``). ``triggers`` is deprecated: the platform removed ``/v1/triggers``.
 """
 
 import asyncio
@@ -53,6 +53,7 @@ from .types import (
     Run,
     RunLogEntry,
     SavedOutcomeResult,
+    SpeechReference,
     StatusResponse,
     StoredFile,
     TimeoutError,
@@ -65,7 +66,7 @@ from .types import (
 
 logger = logging.getLogger(__name__)
 
-SDK_VERSION = "2.21.0"
+SDK_VERSION = "2.22.0"
 
 
 class WhizuraiClient:
@@ -112,6 +113,7 @@ class WhizuraiClient:
         self.outcomes = OutcomesResource(self)
         self.automations = AutomationsResource(self)
         self.files = FilesResource(self)
+        self.speech = SpeechResource(self)
 
         logger.info("Initialized Whizurai client for %s", self.base_url)
 
@@ -1162,6 +1164,39 @@ class FilesResource:
     def _body(self, response: httpx.Response) -> Dict[str, Any]:
         self._check(response)
         return response.json()
+
+
+class SpeechResource:
+    """Register a recording so cloned speech can name it.
+
+    Speaking a line is the ``speech:synthesize`` capability; this is the step
+    before it, for the engines that clone a voice from a recording.
+    """
+
+    def __init__(self, client: WhizuraiClient):
+        self._client = client
+
+    async def register_reference(self, data: bytes, name: str) -> SpeechReference:
+        """Register one recording as an Artifact of the API key's application
+        (``POST /v1/speech/references``, ``write`` scope).
+
+        ``data`` is a PCM s16le mono WAV of 1 to 60 seconds, at most 16 MB. Send
+        the returned ``artifact_id`` as ``reference_audio_artifact_id`` to
+        ``speech:synthesize``. The same application sending the same bytes again
+        gets the same Artifact (``created`` is False). The Artifact does not
+        expire. The platform checks ownership and format only, never whether the
+        speaker agreed to be cloned.
+        """
+        files = self._client.files
+        response = await self._client.client.post(
+            "/v1/speech/references",
+            files={"file": ("reference.wav", data, "audio/wav")},
+            data={"name": name},
+            # Not the client's JSON default: httpx sets the multipart boundary.
+            headers=files._multipart_headers(),
+            timeout=max(self._client.timeout, 120.0),
+        )
+        return SpeechReference(**files._body(response)["reference"])
 
 
 class OutcomesResource:

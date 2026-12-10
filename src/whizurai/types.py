@@ -172,6 +172,23 @@ class StoredFile(BaseModel):
     created_at: Optional[datetime] = Field(default=None, alias="createdAt")
 
 
+class SpeechReference(BaseModel):
+    """A recording registered as a speech reference (``POST /v1/speech/references``).
+
+    Send ``artifact_id`` as ``reference_audio_artifact_id`` to ``speech:synthesize``.
+    """
+
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+
+    artifact_id: str = Field(alias="artifactId")
+    sha256: str
+    duration_ms: int = Field(alias="durationMs")
+    sample_rate: int = Field(alias="sampleRate")
+    size_bytes: int = Field(alias="sizeBytes")
+    # False when this application had already registered these bytes.
+    created: bool
+
+
 class ListArtifactsResponse(BaseModel):
     """List of artifacts."""
 
