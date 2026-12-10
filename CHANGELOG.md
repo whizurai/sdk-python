@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.24.0
+
+### Added
+
+- `speech:synthesize@v4`: `SpeechEngine` gains `chatterbox-vc` (speech to speech) and
+  `SpeechSynthesizeInput` gains `performance_audio_artifact_id` (wire
+  `performanceAudioArtifactId`): a recorded performance re-spoken in the voice of
+  `reference_audio_artifact_id`. `text` is then the words of the performance
+  (whizai-platform #1249).
+
 ## 2.23.0
 
 ### Added
