@@ -186,6 +186,20 @@ gives another speaker and `served_voice` is `designed`. To keep one, clone it:
 pass the designed run's audio artifact as `reference_audio_artifact_id` and its
 text as `reference_text` to `qwen3-tts`.
 
+`reference_audio_artifact_id` must name an Artifact of your application. The
+audio of an earlier speech run is one; register any other recording first:
+
+```python
+reference = await client.speech.register_reference(wav_bytes, "FeFe, kept audition")
+# reference.artifact_id -> reference_audio_artifact_id
+```
+
+The recording is a PCM s16le mono WAV of 1 to 60 seconds, at most 16 MB. The
+same application sending the same bytes again gets the same Artifact
+(`created` is False). A registered reference does not expire, unlike a run's
+audio output (90 days). The platform checks ownership and format only, never
+whether the speaker agreed to be cloned.
+
 `SpeechSynthesizeResult.words` and `.timing` give word timing for read-along:
 each word's `start_ms` / `end_ms` in the audio and its `[char_start, char_end)`
 span in the text as sent. They carry no word text. `timing.source` is `engine`
