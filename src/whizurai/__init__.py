@@ -78,9 +78,12 @@ from .types import (
     NetworkError,
     NotFoundError,
     OutcomeExecutionPolicy,
+    OutcomeQuoteRefusal,
+    OutcomeQuoteSource,
     OutcomeRun,
     OutcomeRunEvent,
     OutcomeRunHandle,
+    OutcomeRunQuote,
     OutcomeRunResult,
     PrivateStorageDetails,
     PrivateStoragePolicy,
@@ -120,7 +123,7 @@ from .types import (
     total_duration_seconds,
 )
 
-__version__ = "2.22.0"
+__version__ = "2.23.0"
 __author__ = "Whizurai Labs"
 __email__ = "dev@whizurai.com"
 
@@ -174,9 +177,12 @@ __all__ = [
     "NetworkError",
     "NotFoundError",
     "OutcomeExecutionPolicy",
+    "OutcomeQuoteRefusal",
+    "OutcomeQuoteSource",
     "OutcomeRun",
     "OutcomeRunEvent",
     "OutcomeRunHandle",
+    "OutcomeRunQuote",
     "OutcomeRunResult",
     "OutcomesResource",
     "PrivateStorageDetails",
