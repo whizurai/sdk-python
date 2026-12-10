@@ -211,6 +211,22 @@ class TestSpeechSynthesize:
                 text="x", engine="qwen3-tts-design", voice_description="d" * 601
             )
 
+    def test_chatterbox_vc_input_wire_names(self):
+        from whizurai import SpeechSynthesizeInput
+
+        body = SpeechSynthesizeInput(
+            text="Not the vacuum again.",
+            engine="chatterbox-vc",
+            performance_audio_artifact_id="art_take",
+            reference_audio_artifact_id="art_voice",
+        ).model_dump(by_alias=True, exclude_none=True)
+        assert body == {
+            "text": "Not the vacuum again.",
+            "engine": "chatterbox-vc",
+            "performanceAudioArtifactId": "art_take",
+            "referenceAudioArtifactId": "art_voice",
+        }
+
     def test_reference_text_bounds(self):
         import pytest
         from pydantic import ValidationError as PydanticValidationError

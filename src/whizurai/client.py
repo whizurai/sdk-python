@@ -67,7 +67,7 @@ from .types import (
 
 logger = logging.getLogger(__name__)
 
-SDK_VERSION = "2.23.0"
+SDK_VERSION = "2.24.0"
 
 
 class WhizuraiClient:

@@ -175,6 +175,7 @@ serialize the typed input with `model_dump(by_alias=True, exclude_none=True)`.
 | `chatterbox` | default, or `reference_audio_artifact_id` | `exaggeration`, `cfg_weight` | `perth` |
 | `qwen3-tts` | `reference_audio_artifact_id` **and** `reference_text` (both required) | none | `None` |
 | `qwen3-tts-design` | `voice_description` (required): a voice made from words, no recording | none | `None` |
+| `chatterbox-vc` | `performance_audio_artifact_id` **and** `reference_audio_artifact_id` (both required): a recorded performance re-spoken in the reference's voice | none | `perth` |
 
 `seed` and `priority` are accepted for every engine. The platform refuses an
 option an engine does not take (400 `invalid_option`); the SDK checks field
@@ -201,6 +202,13 @@ never `None` for `qwen3-tts`).
 gives another speaker and `served_voice` is `designed`. To keep one, clone it:
 pass the designed run's audio artifact as `reference_audio_artifact_id` and its
 text as `reference_text` to `qwen3-tts`.
+
+`chatterbox-vc` is speech to speech: it takes a recording of the line being
+performed (`performance_audio_artifact_id`, a PCM WAV of 1 to 30 seconds) and
+returns the same performance in the voice of `reference_audio_artifact_id`.
+Timing and delivery stay; the result is as long as the performance. `text` is
+the words spoken in the recording: nothing reads it aloud, it is what the
+result's word timing is measured against.
 
 `reference_audio_artifact_id` must name an Artifact of your application. The
 audio of an earlier speech run is one; register any other recording first:
