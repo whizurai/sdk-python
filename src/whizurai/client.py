@@ -45,6 +45,7 @@ from .types import (
     OutcomeRun,
     OutcomeRunEvent,
     OutcomeRunHandle,
+    OutcomeRunQuote,
     OutcomeRunResult,
     PrivateStoragePolicy,
     RateLimitError,
@@ -66,7 +67,7 @@ from .types import (
 
 logger = logging.getLogger(__name__)
 
-SDK_VERSION = "2.22.0"
+SDK_VERSION = "2.23.0"
 
 
 class WhizuraiClient:
@@ -1241,6 +1242,27 @@ class OutcomesResource:
             "POST", f"/v1/outcomes/{quote(slug, safe='')}/runs", data=body
         )
         return OutcomeRunHandle.model_validate(data["outcomeRun"])
+
+    async def quote(
+        self,
+        slug: str,
+        inputs: Optional[Dict[str, Any]] = None,
+        *,
+        variant: Optional[str] = None,
+        app_id: Optional[str] = None,
+    ) -> OutcomeRunQuote:
+        """What a run of ``slug`` with these inputs would hold from the balance, and whether it
+        would start now (``POST /v1/outcomes/{slug}/quote``). Nothing is started. ``inputs`` may
+        be incomplete: an unset input is priced at its default. ``can_start`` false still
+        returns, with ``refusal`` saying why. Matches sdk-js ``outcomes.quote``."""
+        body: Dict[str, Any] = {}
+        for key, value in (("inputs", inputs), ("variant", variant), ("appId", app_id)):
+            if value is not None:
+                body[key] = value
+        data = await self._client._make_request(
+            "POST", f"/v1/outcomes/{quote(slug, safe='')}/quote", data=body
+        )
+        return OutcomeRunQuote.model_validate(data["quote"])
 
     async def get_run(self, run_id: str) -> OutcomeRun:
         """One run's status (``GET /v1/outcomes/runs/{id}``)."""

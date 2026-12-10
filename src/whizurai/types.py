@@ -503,8 +503,8 @@ class ModelCatalog(BaseModel):
 
 # ─── Outcome runs (/v1/outcomes) ────────────────────────────────────────────
 #
-# Mirrors ``@whizurai/types/outcomes`` 1.9.0. Only what interactive item runs
-# need: start a run, read it, and the event trail. The workspace, command
+# Mirrors ``@whizurai/types/outcomes`` 1.25.0. Only what interactive item runs
+# need: start a run, quote one, read it, and the event trail. The workspace, command
 # response and invocation detail are returned as plain dicts with the wire's
 # camelCase keys (their shape: ``InteractiveWorkspace`` and friends in
 # @whizurai/types, single source whizai-platform
@@ -527,6 +527,35 @@ class OutcomeRunHandle(BaseModel):
     estimated_acu: Optional[int] = Field(default=None, alias="estimatedACU")
     started_at: Optional[str] = Field(default=None, alias="startedAt")
     status_url: Optional[str] = Field(default=None, alias="statusUrl")
+
+
+OutcomeQuoteSource = Literal["declared", "quoted", "free", "unquoted"]
+"""Where a quote's ACU comes from; ``unquoted`` cannot be priced, so cannot start."""
+
+
+class OutcomeQuoteRefusal(BaseModel):
+    """Why a quoted run would not start now: ``INSUFFICIENT_BALANCE``,
+    ``BILLING_NOT_PROVISIONED``, ``QUOTE_UNAVAILABLE`` or a tester-allowance code."""
+
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+
+    code: str
+    message: str
+
+
+class OutcomeRunQuote(BaseModel):
+    """``quote`` of ``POST /v1/outcomes/{slug}/quote``: what a run with these inputs would
+    hold from the balance, and whether it would start now. Nothing is started; one credit is
+    one ACU. ``can_start`` false is still a 200, with ``refusal`` saying why."""
+
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+
+    estimated_acu: float = Field(alias="estimatedACU")
+    source: OutcomeQuoteSource
+    unlimited: bool
+    available_acu: Optional[float] = Field(default=None, alias="availableACU")
+    can_start: bool = Field(alias="canStart")
+    refusal: Optional[OutcomeQuoteRefusal] = None
 
 
 class OutcomeRun(BaseModel):

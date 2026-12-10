@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.23.0
+
+### Added
+
+- `client.outcomes.quote(slug, inputs=None, *, variant=None, app_id=None)`
+  (`POST /v1/outcomes/{slug}/quote`): what a run would hold from the balance and whether it
+  would start now, without starting it. Returns `OutcomeRunQuote` (`estimated_acu`, `source`,
+  `unlimited`, `available_acu`, `can_start`, `refusal`); also `OutcomeQuoteRefusal`,
+  `OutcomeQuoteSource` (whizai-platform #1246).
+
 ## 2.22.0
 
 ### Added

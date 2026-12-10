@@ -35,6 +35,50 @@ async def test_run_sends_execution_policy(client):
     assert handle.id == "or_1" and handle.status_url == "/v1/outcomes/runs/or_1"
 
 
+async def test_quote_sends_body_and_parses_quote(client):
+    client._make_request = AsyncMock(
+        return_value={
+            "quote": {
+                "estimatedACU": 12,
+                "source": "quoted",
+                "unlimited": False,
+                "availableACU": 40.5,
+                "canStart": True,
+                "refusal": None,
+            }
+        }
+    )
+    q = await client.outcomes.quote("product shot", {"prompt": "a bike"}, variant="square", app_id="app_1")
+    method, path = client._make_request.call_args[0]
+    assert (method, path) == ("POST", "/v1/outcomes/product%20shot/quote")
+    assert client._make_request.call_args.kwargs["data"] == {
+        "inputs": {"prompt": "a bike"},
+        "variant": "square",
+        "appId": "app_1",
+    }
+    assert q.estimated_acu == 12 and q.source == "quoted" and q.available_acu == 40.5
+    assert q.can_start is True and q.refusal is None
+
+
+async def test_quote_empty_body_and_refusal(client):
+    client._make_request = AsyncMock(
+        return_value={
+            "quote": {
+                "estimatedACU": 12,
+                "source": "declared",
+                "unlimited": False,
+                "availableACU": None,
+                "canStart": False,
+                "refusal": {"code": "BILLING_NOT_PROVISIONED", "message": "No billing."},
+            }
+        }
+    )
+    q = await client.outcomes.quote("product-shot")
+    assert client._make_request.call_args.kwargs["data"] == {}
+    assert q.can_start is False and q.available_acu is None
+    assert q.refusal is not None and q.refusal.code == "BILLING_NOT_PROVISIONED"
+
+
 async def test_get_run_reads_interactive(client):
     client._make_request = AsyncMock(
         return_value={"outcomeRun": {"id": "or_1", "status": "RUNNING", "interactive": True, "acuConsumed": None}}

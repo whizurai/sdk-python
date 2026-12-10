@@ -86,6 +86,22 @@ await client.automations.one_shot(
 )
 ```
 
+## Quoting an outcome run
+
+`client.outcomes.quote(slug, inputs=None, *, variant=None, app_id=None)` says
+what a run with these inputs would hold from the balance and whether it would
+start now, without starting anything (`POST /v1/outcomes/{slug}/quote`).
+`inputs` may be incomplete. One credit is one ACU.
+
+```python
+q = await client.outcomes.quote("product-shot", {"prompt": "a red bicycle"})
+if q.can_start:
+    handle = await client.outcomes.run("product-shot", {"prompt": "a red bicycle"})
+else:
+    print(q.refusal.code, q.refusal.message)  # e.g. INSUFFICIENT_BALANCE
+print(q.estimated_acu, q.source, q.available_acu, q.unlimited)
+```
+
 ## Interactive outcome runs
 
 An interactive outcome runs as independent item invocations that a person (or
