@@ -67,7 +67,7 @@ from .types import (
 
 logger = logging.getLogger(__name__)
 
-SDK_VERSION = "2.24.0"
+SDK_VERSION = "2.25.0"
 
 
 class WhizuraiClient:
@@ -596,7 +596,7 @@ class WhizuraiClient:
         """The model catalogue (``GET /v1/model-router/catalog``).
 
         Every model a caller may pass as ``model``, per operation
-        (``image_generate``, ``image_edit``), with the operation's default and
+        (``image_generate``, ``image_edit``, ``text``), with the operation's default and
         a dated provider price. Pass ``operation`` for one operation only; the
         platform answers 400 for an unknown one.
         """

@@ -437,7 +437,7 @@ class VideoRouteTable(BaseModel):
 
 # ─── Model catalogue (GET /v1/model-router/catalog) ────────────────────────
 
-CatalogOperation = Literal["image_generate", "image_edit"]
+CatalogOperation = Literal["image_generate", "image_edit", "text"]
 
 
 class CatalogPrice(BaseModel):

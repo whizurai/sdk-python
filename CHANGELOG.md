@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.25.0
+
+### Added
+
+- The model catalogue covers `text`: `CatalogOperation` gains `text`, whose default `local-text` runs
+  on WhizAI's own hardware (whizai-platform #1269).
+
 ## 2.24.0
 
 ### Added
