@@ -558,8 +558,24 @@ class OutcomeRunQuote(BaseModel):
     refusal: Optional[OutcomeQuoteRefusal] = None
 
 
+class OutcomeRunRevisionRef(BaseModel):
+    """A revision started from a finished run (``OutcomeRun.revisions``)."""
+
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+
+    run_id: str = Field(alias="runId")
+    status: str
+    created_at: str = Field(alias="createdAt")
+
+
 class OutcomeRun(BaseModel):
-    """``outcomeRun`` of ``GET /v1/outcomes/runs/{id}``. ``interactive`` marks an item run."""
+    """``outcomeRun`` of ``GET /v1/outcomes/runs/{id}``. ``interactive`` marks an item run.
+
+    ``revision_of_run_id`` is set on a revision of a finished run (the run it started from);
+    ``revisions`` lists the revisions started from this run, newest first (at most 20);
+    ``revisable`` is true for a finished interactive run where the deployment enables
+    revisions. All three keep their defaults against a platform that does not send them.
+    """
 
     model_config = ConfigDict(extra="allow", populate_by_name=True)
 
@@ -567,6 +583,9 @@ class OutcomeRun(BaseModel):
     app_id: Optional[str] = Field(default=None, alias="appId")
     status: str
     interactive: bool = False
+    revision_of_run_id: Optional[str] = Field(default=None, alias="revisionOfRunId")
+    revisions: List[OutcomeRunRevisionRef] = Field(default_factory=list)
+    revisable: bool = False
     outcome_slug: Optional[str] = Field(default=None, alias="outcomeSlug")
     outcome_version: Optional[str] = Field(default=None, alias="outcomeVersion")
     variant_slug: Optional[str] = Field(default=None, alias="variantSlug")
