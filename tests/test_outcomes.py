@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 import whizurai
-from whizurai import APIError, ClientConfig, OutcomeRunEvent, WhizuraiClient
+from whizurai import APIError, ClientConfig, OutcomeRun, OutcomeRunEvent, WhizuraiClient
 from whizurai.client import SDK_VERSION
 
 
@@ -119,6 +119,87 @@ async def test_preview_sends_no_client_action_id(client):
     command = {"action": "finish_remaining", "expectedControlRevision": 3, "preview": True}
     await client.outcomes.command("or_1", command)
     assert client._make_request.call_args.kwargs["data"] == {"command": command}
+
+
+async def test_create_revision_posts_without_body(client):
+    body = {
+        "outcomeRun": {
+            "id": "or_2",
+            "status": "RUNNING",
+            "outcomeSlug": "five-shot",
+            "outcomeVersion": "3",
+            "interactive": True,
+            "revisionOfRunId": "or/1",
+            "startedAt": "2026-12-15T00:00:00Z",
+        },
+        "statusUrl": "/v1/outcomes/runs/or_2",
+        "workspace": {"runId": "or_2", "revisionOfRunId": "or/1", "plan": None, "assembly": None},
+    }
+    client._make_request = AsyncMock(return_value=body)
+    out = await client.outcomes.create_revision("or/1")
+    assert out == body
+    assert client._make_request.call_args[0] == ("POST", "/v1/outcomes/runs/or%2F1/revisions")
+    assert client._make_request.call_args.kwargs == {}
+
+
+REVISE = {
+    "action": "revise",
+    "edits": [
+        {"itemId": "it_1", "slot": "description", "expectedRevisionId": "rev_1", "fields": {"description": "dusk"}}
+    ],
+    "expectedControlRevision": 7,
+}
+
+
+async def test_revise_preview_sends_no_client_action_id(client):
+    plan = {"affected": [], "retained": [], "work": [], "generate": {}, "blocked": [], "estimateAcu": 4}
+    client._make_request = AsyncMock(return_value={"result": {"preview": plan}, "workspace": {}})
+    command = {**REVISE, "preview": True}
+    out = await client.outcomes.command("or_2", command)
+    assert out["result"]["preview"]["estimateAcu"] == 4
+    assert client._make_request.call_args[0] == ("POST", "/v1/outcomes/runs/or_2/commands")
+    assert client._make_request.call_args.kwargs["data"] == {"command": command}
+
+
+async def test_revise_sends_client_action_id(client):
+    client._make_request = AsyncMock(return_value={"result": {"preview": {}}, "workspace": {}})
+    command = {**REVISE, "budgetAcu": 4}
+    await client.outcomes.command("or_2", command)
+    sent = client._make_request.call_args.kwargs["data"]
+    assert sent["command"] == command
+    assert re.fullmatch(r"[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}", sent["clientActionId"])
+    await client.outcomes.command("or_2", command, client_action_id="action-0002")
+    assert client._make_request.call_args.kwargs["data"] == {"command": command, "clientActionId": "action-0002"}
+
+
+async def test_get_run_reads_revision_fields(client):
+    client._make_request = AsyncMock(
+        return_value={
+            "outcomeRun": {
+                "id": "or_1",
+                "status": "SUCCEEDED",
+                "interactive": True,
+                "revisionOfRunId": None,
+                "revisions": [{"runId": "or_2", "status": "RUNNING", "createdAt": "2026-12-15T00:00:00Z"}],
+                "revisable": True,
+            }
+        }
+    )
+    run = await client.outcomes.get_run("or_1")
+    assert run.revision_of_run_id is None and run.revisable is True
+    assert [(r.run_id, r.status, r.created_at) for r in run.revisions] == [
+        ("or_2", "RUNNING", "2026-12-15T00:00:00Z")
+    ]
+
+    revision = OutcomeRun.model_validate({"id": "or_2", "status": "RUNNING", "revisionOfRunId": "or_1"})
+    assert revision.revision_of_run_id == "or_1"
+
+
+def test_outcome_run_without_revision_fields():
+    run = OutcomeRun.model_validate({"id": "or_1", "status": "RUNNING"})
+    assert run.revision_of_run_id is None
+    assert run.revisions == []
+    assert run.revisable is False
 
 
 async def test_state_changed_carries_workspace(client):

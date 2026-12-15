@@ -67,7 +67,7 @@ from .types import (
 
 logger = logging.getLogger(__name__)
 
-SDK_VERSION = "2.25.0"
+SDK_VERSION = "2.26.0"
 
 
 class WhizuraiClient:
@@ -1206,7 +1206,9 @@ class OutcomesResource:
     Interactive runs (whizai-platform ``docs/interactive-outcome-runs.md``) are
     read with :meth:`workspace` and changed one idempotent :meth:`command` at a
     time. A stale command raises :class:`APIError` (409, e.g. ``STATE_CHANGED``)
-    whose ``response["workspace"]`` is the current workspace.
+    whose ``response["workspace"]`` is the current workspace. A finished run is
+    changed through a revision run: :meth:`create_revision`, then a ``revise``
+    :meth:`command` on the revision.
     """
 
     def __init__(self, client: WhizuraiClient):
@@ -1317,6 +1319,22 @@ class OutcomesResource:
     ) -> Dict[str, Any]:
         """Send one command (``POST .../commands``); returns ``{"result", "workspace"}``.
 
+        ``command["action"]`` is one of the ``InteractiveCommand`` union in
+        ``@whizurai/types``: ``apply_edit``, ``choose_version``, ``generate``,
+        ``regenerate_item``, ``regenerate_plan``, ``replace_plan``,
+        ``finish_remaining``, ``revise``, ``pause``, ``cancel`` or ``retry``.
+
+        ``revise`` applies several edits and authorizes their work as one step:
+        ``{"action": "revise", "edits": [{"itemId", "slot", "expectedRevisionId",
+        "fields"}] (1 to 50), "expectedControlRevision", "budgetAcu"?, "preview"?}``.
+        ``result["preview"]`` is its revision plan (``affected``, ``retained``,
+        ``work``, ``generate``, ``inProgress``, ``blocked``, ``estimateAcu``) both
+        with and without ``preview``. With ``preview`` nothing is written. Without
+        it the edits apply only if ``expectedControlRevision`` still matches (409
+        ``STATE_CHANGED`` otherwise) and exactly ``work`` is authorized, capped at
+        ``budgetAcu`` (400 ``BUDGET_BELOW_ESTIMATE`` below the estimate, nothing
+        written). 404 ``not_available`` where revisions are not enabled.
+
         ``client_action_id`` is generated (UUID4) when omitted, except for a
         preview (``command["preview"] is True``), which takes none. Retries of
         this call reuse the same id, so the platform replays instead of acting
@@ -1330,6 +1348,23 @@ class OutcomesResource:
         return await self._client._make_request(
             "POST", self._run_path(run_id, "/commands"), data=body
         )
+
+    async def create_revision(self, run_id: str) -> Dict[str, Any]:
+        """Open a revision run of a finished interactive run (``POST .../revisions``, no body).
+
+        The revision is a new run that starts from everything the finished
+        (``SUCCEEDED``) run chose; it starts no work and reserves nothing, and
+        the finished run is never changed. Returns ``{"outcomeRun", "statusUrl",
+        "workspace"}`` (camelCase keys); ``outcomeRun["id"]`` is the revision run
+        and ``outcomeRun["revisionOfRunId"]`` is ``run_id``. Calling it again
+        while that revision is open returns the same revision. Change the
+        revision with a ``revise`` :meth:`command`.
+
+        Raises :class:`NotFoundError` (404) for an unknown run or a deployment
+        without revisions, and :class:`APIError` (409) with ``NOT_REVISABLE``
+        (the run has not succeeded) or ``NOT_INTERACTIVE``.
+        """
+        return await self._client._make_request("POST", self._run_path(run_id, "/revisions"))
 
     async def invocation(self, run_id: str, invocation_id: str) -> Dict[str, Any]:
         """One attempt: sources, Whiz-resolved input, steps, acceptance, cost (camelCase keys)."""

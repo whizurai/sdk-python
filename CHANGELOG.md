@@ -1,5 +1,25 @@
 # Changelog
 
+## 2.26.0
+
+### Added
+
+- `client.outcomes.create_revision(run_id)` (`POST /v1/outcomes/runs/{id}/revisions`): opens a
+  revision run of a finished interactive run. The revision starts from everything the finished
+  run chose, starts no work and reserves nothing; the finished run is never changed. Returns the
+  body as a dict (`outcomeRun`, `statusUrl`, `workspace`); an open revision of the same run is
+  returned again rather than duplicated.
+- `client.outcomes.command` documents the `revise` command: several edits, their effect and
+  their authorization as one step. A `revise` preview sends no `client_action_id`, like the
+  other previews.
+- `OutcomeRun` gains `revision_of_run_id`, `revisions` (a list of the new
+  `OutcomeRunRevisionRef`: `run_id`, `status`, `created_at`) and `revisable`. All three default
+  (`None`, `[]`, `False`) against a platform that does not send them.
+- The workspace dict may now carry `plan: None` and `assembly: None` (a definition that declares
+  its items and returns named results), plus `results`, `revisionOfRunId` and
+  `features["revisions"]`; it is returned as sent, so read `plan` and `assembly` defensively
+  (whizai-platform #1301).
+
 ## 2.25.0
 
 ### Added

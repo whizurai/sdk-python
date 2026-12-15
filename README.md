@@ -52,7 +52,7 @@ asyncio.run(main())
 | `client.capabilities` | `list`, `get`, `run`, `dry_run` |
 | `client.runs` | `get`, `list`, `logs`, `artifacts`, `poll_until_done` |
 | `client.artifacts` | `list`, `get` |
-| `client.outcomes` | `run`, `get_run`, `poll_until_done`, `workspace`, `command`, `invocation`, `events` |
+| `client.outcomes` | `run`, `get_run`, `poll_until_done`, `workspace`, `command`, `create_revision`, `invocation`, `events` |
 | `client.automations` | `list`, `get`, `create`, `update`, `delete`, `test`, `one_shot`, `run_source`, `targets`, `executions`, `retry`, `budget`, `set_budget` |
 | `client.files` | `upload`, `get`, `download` |
 | `client.triggers` | **Deprecated** — the platform removed `/v1/triggers`; use `client.automations` |
@@ -138,6 +138,44 @@ run = await client.outcomes.poll_until_done(handle.id, interval=2.0, timeout=600
 A stale command raises `APIError` with `status_code == 409` (`STATE_CHANGED`
 and friends); `err.response["workspace"]` is the current workspace. The
 command shapes are the `InteractiveCommand` union in `@whizurai/types`.
+
+### Revise a finished result
+
+A finished (`SUCCEEDED`) interactive run is never changed. `create_revision`
+opens a revision run that starts from everything the finished run chose,
+starts no work and reserves nothing; a `revise` command on the revision then
+applies several edits and authorizes exactly the work they cause.
+
+```python
+run = await client.outcomes.get_run(handle.id)
+if run.revisable:  # finished, interactive, and the deployment enables revisions
+    rev = await client.outcomes.create_revision(handle.id)  # dict, camelCase keys
+    rev_id = rev["outcomeRun"]["id"]  # rev["outcomeRun"]["revisionOfRunId"] == handle.id
+    item = rev["workspace"]["items"][0]
+    revise = {
+        "action": "revise",
+        "edits": [{
+            "itemId": item["id"],
+            "slot": "description",
+            "expectedRevisionId": item["description"]["chosen"]["id"],
+            "fields": {"description": "the fox at dusk"},  # the item fields the outcome declares
+        }],
+        "expectedControlRevision": rev["workspace"]["controlRevision"],
+    }
+    plan = (await client.outcomes.command(rev_id, {**revise, "preview": True}))["result"]["preview"]
+    # plan["affected"], plan["retained"], plan["work"], plan["blocked"], plan["estimateAcu"]
+    out = await client.outcomes.command(rev_id, {**revise, "budgetAcu": plan["estimateAcu"]})
+```
+
+Calling `create_revision` again while that revision is open returns the same
+revision. It raises `NotFoundError` for an unknown run or a deployment without
+revisions, and `APIError` 409 `NOT_REVISABLE` (the run has not succeeded) or
+`NOT_INTERACTIVE`. `revise` without `preview` raises 409 `STATE_CHANGED` when
+`expectedControlRevision` is stale and 400 `BUDGET_BELOW_ESTIMATE` when
+`budgetAcu` is below the estimate; nothing is written in either case.
+`run.revision_of_run_id` and `run.revisions` link a run and its revisions. In
+the workspace, `plan` and `assembly` can be `None` (the result is then the
+`results` list), and `features["revisions"]` says whether revisions are on.
 Not yet in this SDK: `assets` and `list_runs` for outcome runs (the JS SDK has
 them).
 

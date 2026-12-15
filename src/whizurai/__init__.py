@@ -85,6 +85,7 @@ from .types import (
     OutcomeRunHandle,
     OutcomeRunQuote,
     OutcomeRunResult,
+    OutcomeRunRevisionRef,
     PrivateStorageDetails,
     PrivateStoragePolicy,
     RateLimitError,
@@ -123,7 +124,7 @@ from .types import (
     total_duration_seconds,
 )
 
-__version__ = "2.25.0"
+__version__ = "2.26.0"
 __author__ = "Whizurai Labs"
 __email__ = "dev@whizurai.com"
 
@@ -184,6 +185,7 @@ __all__ = [
     "OutcomeRunHandle",
     "OutcomeRunQuote",
     "OutcomeRunResult",
+    "OutcomeRunRevisionRef",
     "OutcomesResource",
     "PrivateStorageDetails",
     "PrivateStoragePolicy",
