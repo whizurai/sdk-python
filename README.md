@@ -88,7 +88,10 @@ await client.automations.one_shot(
 
 ## Quoting an outcome run
 
-`client.outcomes.quote(slug, inputs=None, *, variant=None, app_id=None)` says
+`run` and `quote` take `outcome_version="v3"` to pin an exact published version (omitted:
+the latest); `quote.outcome_version` says which was priced.
+
+`client.outcomes.quote(slug, inputs=None, *, variant=None, app_id=None, outcome_version=None)` says
 what a run with these inputs would hold from the balance and whether it would
 start now, without starting anything (`POST /v1/outcomes/{slug}/quote`).
 `inputs` may be incomplete. One credit is one ACU.

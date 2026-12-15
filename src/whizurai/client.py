@@ -67,7 +67,7 @@ from .types import (
 
 logger = logging.getLogger(__name__)
 
-SDK_VERSION = "2.26.0"
+SDK_VERSION = "2.27.0"
 
 
 class WhizuraiClient:
@@ -1228,8 +1228,12 @@ class OutcomesResource:
         variant: Optional[str] = None,
         idempotency_key: Optional[str] = None,
         customer_id: Optional[str] = None,
+        outcome_version: Optional[str] = None,
     ) -> OutcomeRunHandle:
-        """Start a run of the published outcome ``slug`` (``POST /v1/outcomes/{slug}/runs``)."""
+        """Start a run of the published outcome ``slug`` (``POST /v1/outcomes/{slug}/runs``).
+
+        ``outcome_version`` pins an exact published version (``"v3"``); omitted runs the
+        latest. A version that was never published is 404 ``OUTCOME_VERSION_NOT_FOUND``."""
         body: Dict[str, Any] = {"inputs": inputs}
         for key, value in (
             ("executionPolicy", execution_policy),
@@ -1237,6 +1241,7 @@ class OutcomesResource:
             ("variant", variant),
             ("idempotencyKey", idempotency_key),
             ("customerId", customer_id),
+            ("outcomeVersion", outcome_version),
         ):
             if value is not None:
                 body[key] = value
@@ -1252,13 +1257,21 @@ class OutcomesResource:
         *,
         variant: Optional[str] = None,
         app_id: Optional[str] = None,
+        outcome_version: Optional[str] = None,
     ) -> OutcomeRunQuote:
         """What a run of ``slug`` with these inputs would hold from the balance, and whether it
         would start now (``POST /v1/outcomes/{slug}/quote``). Nothing is started. ``inputs`` may
         be incomplete: an unset input is priced at its default. ``can_start`` false still
-        returns, with ``refusal`` saying why. Matches sdk-js ``outcomes.quote``."""
+        returns, with ``refusal`` saying why. ``outcome_version`` quotes an exact published
+        version; the quote's ``outcome_version`` says which one was priced. Matches sdk-js
+        ``outcomes.quote``."""
         body: Dict[str, Any] = {}
-        for key, value in (("inputs", inputs), ("variant", variant), ("appId", app_id)):
+        for key, value in (
+            ("inputs", inputs),
+            ("variant", variant),
+            ("appId", app_id),
+            ("outcomeVersion", outcome_version),
+        ):
             if value is not None:
                 body[key] = value
         data = await self._client._make_request(

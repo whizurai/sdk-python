@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.27.0
+
+### Added
+
+- `client.outcomes.run(..., outcome_version="v3")` and
+  `client.outcomes.quote(..., outcome_version="v3")`: run or quote an exact published version
+  instead of the latest. A version that was never published is 404
+  `OUTCOME_VERSION_NOT_FOUND`.
+- `OutcomeRunQuote.outcome_version`: the version a quote priced. Matches sdk-js 3.26.0
+  (whizai-platform Stage 2a).
+
 ## 2.26.0
 
 ### Added
