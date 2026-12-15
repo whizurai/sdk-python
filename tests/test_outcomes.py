@@ -60,6 +60,31 @@ async def test_quote_sends_body_and_parses_quote(client):
     assert q.can_start is True and q.refusal is None
 
 
+async def test_run_and_quote_pin_an_outcome_version(client):
+    client._make_request = AsyncMock(
+        return_value={"outcomeRun": {"id": "or_9", "status": "PENDING", "outcomeVersion": "v2", "statusUrl": "/v1/outcomes/runs/or_9"}}
+    )
+    await client.outcomes.run("poster", {"title": "x"}, outcome_version="v2")
+    assert client._make_request.call_args.kwargs["data"] == {"inputs": {"title": "x"}, "outcomeVersion": "v2"}
+
+    client._make_request = AsyncMock(
+        return_value={
+            "quote": {
+                "outcomeVersion": "v2",
+                "estimatedACU": 3,
+                "source": "quoted",
+                "unlimited": False,
+                "availableACU": 10,
+                "canStart": True,
+                "refusal": None,
+            }
+        }
+    )
+    q = await client.outcomes.quote("poster", outcome_version="v2")
+    assert client._make_request.call_args.kwargs["data"] == {"outcomeVersion": "v2"}
+    assert q.outcome_version == "v2"
+
+
 async def test_quote_empty_body_and_refusal(client):
     client._make_request = AsyncMock(
         return_value={

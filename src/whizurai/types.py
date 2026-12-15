@@ -550,6 +550,8 @@ class OutcomeRunQuote(BaseModel):
 
     model_config = ConfigDict(extra="allow", populate_by_name=True)
 
+    #: The published version that was priced. None from a gateway older than this field.
+    outcome_version: Optional[str] = Field(default=None, alias="outcomeVersion")
     estimated_acu: float = Field(alias="estimatedACU")
     source: OutcomeQuoteSource
     unlimited: bool
