@@ -433,3 +433,16 @@ async def test_a_failed_operation_is_returned_and_a_slow_one_times_out(client):
     client._make_request = AsyncMock(return_value={"operation": {**failed, "status": "running", "error": None}})
     with pytest.raises(whizurai.TimeoutError):
         await client.outcomes.wait_for_operation("op2", interval=0, timeout=0)
+
+
+def test_a_run_carries_its_output_contract():
+    run = OutcomeRun.model_validate(
+        {
+            "id": "r1",
+            "status": "SUCCEEDED",
+            "result": {"summary": "s", "document": None},
+            "outputContract": {"status": "partial", "declared": ["summary", "document"], "produced": ["summary"], "missing": ["document"]},
+        }
+    )
+    assert run.output_contract.status == "partial" and run.output_contract.missing == ["document"]
+    assert OutcomeRun.model_validate({"id": "r2", "status": "RUNNING"}).output_contract is None

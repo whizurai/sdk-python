@@ -11,6 +11,10 @@
 - A `succeeded` operation carries `result.draft` (`id`, `slug`, `revision`, `publishable`),
   `result.problems` and `result.missing`. The platform never publishes or runs the draft. A
   `failed` operation is returned with `error`, not raised.
+- `OutcomeRun.output_contract` (`OutcomeOutputContract`): which declared results a finished run
+  delivered. `status` is `satisfied`, `partial` (`missing` names the results with no value; the
+  run still succeeded), `unsatisfied` or `undeclared`. A run that produced none of its declared
+  results is now `FAILED` with `error_code == "OUTPUT_CONTRACT_UNSATISFIED"` (Stage 2e).
 - Too many unfinished operations is a 429 (`PLANNING_LIMIT`), raised as `RateLimitError`; a key
   reused with another description is a 409 `APIError` (`IDEMPOTENCY_KEY_REUSED`).
 

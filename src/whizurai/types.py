@@ -767,6 +767,21 @@ class OutcomeRunRevisionRef(BaseModel):
     created_at: str = Field(alias="createdAt")
 
 
+class OutcomeOutputContract(BaseModel):
+    """Which declared results a finished run delivered. An empty list or string is a value;
+    null and an absent key are not."""
+
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+
+    #: ``satisfied``, ``partial`` (some results have no value; the run still succeeded),
+    #: ``unsatisfied`` (none has; the run is ``FAILED`` with ``OUTPUT_CONTRACT_UNSATISFIED``)
+    #: or ``undeclared`` (the version declares no results).
+    status: str
+    declared: List[str] = Field(default_factory=list)
+    produced: List[str] = Field(default_factory=list)
+    missing: List[str] = Field(default_factory=list)
+
+
 class OutcomeRun(BaseModel):
     """``outcomeRun`` of ``GET /v1/outcomes/runs/{id}``. ``interactive`` marks an item run.
 
@@ -790,6 +805,8 @@ class OutcomeRun(BaseModel):
     variant_slug: Optional[str] = Field(default=None, alias="variantSlug")
     inputs: Dict[str, Any] = Field(default_factory=dict)
     result: Optional[Dict[str, Any]] = None
+    #: None while there is nothing to report (unfinished, failed earlier, or interactive).
+    output_contract: Optional[OutcomeOutputContract] = Field(default=None, alias="outputContract")
     error_message: Optional[str] = Field(default=None, alias="errorMessage")
     error_code: Optional[str] = Field(default=None, alias="errorCode")
     estimated_acu: Optional[int] = Field(default=None, alias="estimatedACU")
