@@ -45,6 +45,8 @@ from .types import (
     OutcomeDraft,
     OutcomeDraftList,
     OutcomeDraftValidation,
+    OutcomeOperation,
+    TERMINAL_OUTCOME_OPERATION_STATUSES,
     OutcomeExecutionPolicy,
     OutcomeList,
     OutcomeRun,
@@ -74,7 +76,7 @@ from .types import (
 
 logger = logging.getLogger(__name__)
 
-SDK_VERSION = "2.29.0"
+SDK_VERSION = "2.30.0"
 
 
 class WhizuraiClient:
@@ -1424,6 +1426,51 @@ class OutcomesResource:
             "POST", f"/v1/outcomes/{quote(slug, safe='')}/drafts", data={}
         )
         return OutcomeDraft.model_validate(data["draft"])
+
+    async def generate_draft(
+        self, description: str, idempotency_key: Optional[str] = None
+    ) -> OutcomeOperation:
+        """Start planning a draft from a description (``POST /v1/outcome-drafts/generate``).
+        Returns the operation at once; the draft exists only when the operation has
+        ``succeeded``. Nothing is published or run. Needs ``outcomes.write``. Too many
+        unfinished operations is a 429 ``PLANNING_LIMIT``; ``idempotency_key`` makes a retry
+        return the first operation. Matches sdk-js ``outcomes.generateDraft``."""
+        body: Dict[str, Any] = {"description": description}
+        if idempotency_key is not None:
+            body["idempotencyKey"] = idempotency_key
+        data = await self._client._make_request(
+            "POST", "/v1/outcome-drafts/generate", data=body
+        )
+        return OutcomeOperation.model_validate(data["operation"])
+
+    async def get_operation(self, operation_id: str) -> OutcomeOperation:
+        """One operation (``GET /v1/operations/{id}``). ``result.draft`` is set once it
+        ``succeeded``."""
+        data = await self._client._make_request(
+            "GET", f"/v1/operations/{quote(operation_id, safe='')}"
+        )
+        return OutcomeOperation.model_validate(data["operation"])
+
+    async def wait_for_operation(
+        self,
+        operation_id: str,
+        interval: float = 3.0,
+        timeout: float = 300.0,
+    ) -> OutcomeOperation:
+        """Poll :meth:`get_operation` until the operation is ``succeeded``, ``failed`` or
+        ``cancelled``. Raises :class:`TimeoutError` after ``timeout`` seconds; the operation
+        keeps going on the platform. A ``failed`` operation is returned, not raised."""
+        loop = asyncio.get_event_loop()
+        start = loop.time()
+        while True:
+            operation = await self.get_operation(operation_id)
+            if operation.status in TERMINAL_OUTCOME_OPERATION_STATUSES:
+                return operation
+            if loop.time() - start >= timeout:
+                raise TimeoutError(
+                    f"Operation {operation_id} did not finish within {timeout}s"
+                )
+            await asyncio.sleep(interval)
 
     async def get_run(self, run_id: str) -> OutcomeRun:
         """One run's status (``GET /v1/outcomes/runs/{id}``)."""

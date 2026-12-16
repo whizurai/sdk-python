@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.30.0
+
+### Added
+
+- `client.outcomes.generate_draft(description, idempotency_key=)` starts planning a draft from a
+  description and returns the `OutcomeOperation` at once. `get_operation(id)` reads it and
+  `wait_for_operation(id, interval=, timeout=)` polls it until it is `succeeded`, `failed` or
+  `cancelled`. Matches sdk-js 3.29.0 (whizai-platform Stage 2d).
+- A `succeeded` operation carries `result.draft` (`id`, `slug`, `revision`, `publishable`),
+  `result.problems` and `result.missing`. The platform never publishes or runs the draft. A
+  `failed` operation is returned with `error`, not raised.
+- Too many unfinished operations is a 429 (`PLANNING_LIMIT`), raised as `RateLimitError`; a key
+  reused with another description is a 409 `APIError` (`IDEMPOTENCY_KEY_REUSED`).
+
 ## 2.29.0
 
 ### Added

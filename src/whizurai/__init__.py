@@ -82,6 +82,11 @@ from .types import (
     OutcomeDraftIssue,
     OutcomeDraftList,
     OutcomeDraftValidation,
+    OutcomeOperation,
+    OutcomeOperationError,
+    OutcomeOperationResult,
+    GeneratedOutcomeDraft,
+    TERMINAL_OUTCOME_OPERATION_STATUSES,
     OutcomeExecutionPolicy,
     OutcomeInputs,
     OutcomeList,
@@ -134,7 +139,7 @@ from .types import (
     total_duration_seconds,
 )
 
-__version__ = "2.29.0"
+__version__ = "2.30.0"
 __author__ = "Whizurai Labs"
 __email__ = "dev@whizurai.com"
 
@@ -192,6 +197,11 @@ __all__ = [
     "OutcomeDraftIssue",
     "OutcomeDraftList",
     "OutcomeDraftValidation",
+    "OutcomeOperation",
+    "OutcomeOperationError",
+    "OutcomeOperationResult",
+    "GeneratedOutcomeDraft",
+    "TERMINAL_OUTCOME_OPERATION_STATUSES",
     "OutcomeExecutionPolicy",
     "OutcomeInputs",
     "OutcomeList",

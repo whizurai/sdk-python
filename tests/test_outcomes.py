@@ -388,3 +388,48 @@ async def test_poll_until_done_times_out(client):
     client._make_request = AsyncMock(return_value={"outcomeRun": {"id": "or_1", "status": "RUNNING"}})
     with pytest.raises(whizurai.TimeoutError):
         await client.outcomes.poll_until_done("or_1", interval=0, timeout=0)
+
+
+@pytest.mark.asyncio
+async def test_generate_draft_is_an_operation_that_is_waited_for(client):
+    pending = {"id": "op1", "kind": "outcome_draft_generation", "status": "pending", "createdAt": "2026-12-16T00:00:00.000Z"}
+    client._make_request = AsyncMock(
+        return_value={"operationId": "op1", "statusUrl": "/v1/operations/op1", "operation": pending}
+    )
+    started = await client.outcomes.generate_draft("A poster from a product photo", idempotency_key="k-12345678")
+    assert client._make_request.call_args.args == ("POST", "/v1/outcome-drafts/generate")
+    assert client._make_request.call_args.kwargs["data"] == {
+        "description": "A poster from a product photo",
+        "idempotencyKey": "k-12345678",
+    }
+    assert started.id == "op1" and started.status == "pending" and started.result is None
+
+    done = {
+        **pending,
+        "status": "succeeded",
+        "completedAt": "2026-12-16T00:01:00.000Z",
+        "result": {
+            "draft": {"id": "d1", "slug": "poster", "revision": 1, "publishable": False},
+            "problems": ["The result is not connected."],
+            "missing": "",
+        },
+    }
+    client._make_request = AsyncMock(
+        side_effect=[{"operation": {**pending, "status": "running"}}, {"operation": done}]
+    )
+    operation = await client.outcomes.wait_for_operation("op1", interval=0)
+    assert client._make_request.call_args.args == ("GET", "/v1/operations/op1")
+    assert operation.status == "succeeded"
+    assert operation.result.draft.id == "d1" and operation.result.draft.publishable is False
+    assert operation.result.problems == ["The result is not connected."]
+
+
+@pytest.mark.asyncio
+async def test_a_failed_operation_is_returned_and_a_slow_one_times_out(client):
+    failed = {"id": "op2", "kind": "outcome_draft_generation", "status": "failed", "createdAt": "x", "error": {"code": "PLANNING_FAILED", "message": "No plan."}}
+    client._make_request = AsyncMock(return_value={"operation": failed})
+    assert (await client.outcomes.wait_for_operation("op2", interval=0)).error.code == "PLANNING_FAILED"
+
+    client._make_request = AsyncMock(return_value={"operation": {**failed, "status": "running", "error": None}})
+    with pytest.raises(whizurai.TimeoutError):
+        await client.outcomes.wait_for_operation("op2", interval=0, timeout=0)

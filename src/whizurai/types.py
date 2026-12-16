@@ -686,6 +686,60 @@ class PublishedOutcomeVersion(BaseModel):
     revision: int
 
 
+class GeneratedOutcomeDraft(BaseModel):
+    """The draft a generation operation made. Read it whole with ``outcomes.get_draft``."""
+
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+
+    id: str
+    slug: str
+    revision: int
+    #: Whether the draft passes the publish check as it stands.
+    publishable: bool
+
+
+class OutcomeOperationResult(BaseModel):
+    """``result`` of an operation that ``succeeded``."""
+
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+
+    draft: GeneratedOutcomeDraft
+    #: What stops the draft from being published, in sentences. Empty when it is publishable.
+    problems: List[str] = Field(default_factory=list)
+    #: What the description asked for that no available capability does. Empty when nothing.
+    missing: str = ""
+
+
+class OutcomeOperationError(BaseModel):
+    """``error`` of an operation that ``failed`` or was ``cancelled``."""
+
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+
+    #: ``PLANNING_FAILED`` or ``CANCELLED``.
+    code: str
+    message: str
+
+
+#: Statuses at which an operation is finished and will not change further.
+TERMINAL_OUTCOME_OPERATION_STATUSES = frozenset({"succeeded", "failed", "cancelled"})
+
+
+class OutcomeOperation(BaseModel):
+    """A long-running operation (``GET /v1/operations/{id}``). The only kind today is
+    ``outcome_draft_generation``. It never publishes and never runs anything."""
+
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+
+    id: str
+    kind: str
+    #: ``pending``, ``running``, ``succeeded``, ``failed`` or ``cancelled``.
+    status: str
+    created_at: str = Field(alias="createdAt")
+    completed_at: Optional[str] = Field(default=None, alias="completedAt")
+    result: Optional[OutcomeOperationResult] = None
+    error: Optional[OutcomeOperationError] = None
+
+
 class OutcomeRunQuote(BaseModel):
     """``quote`` of ``POST /v1/outcomes/{slug}/quote``: what a run with these inputs would
     hold from the balance, and whether it would start now. Nothing is started; one credit is
