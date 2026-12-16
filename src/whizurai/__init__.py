@@ -77,7 +77,10 @@ from .types import (
     ModelCatalog,
     NetworkError,
     NotFoundError,
+    OutcomeDetail,
     OutcomeExecutionPolicy,
+    OutcomeInputs,
+    OutcomeList,
     OutcomeQuoteRefusal,
     OutcomeQuoteSource,
     OutcomeRun,
@@ -86,6 +89,8 @@ from .types import (
     OutcomeRunQuote,
     OutcomeRunResult,
     OutcomeRunRevisionRef,
+    OutcomeSummary,
+    OutcomeVersionSummary,
     PrivateStorageDetails,
     PrivateStoragePolicy,
     RateLimitError,
@@ -124,7 +129,7 @@ from .types import (
     total_duration_seconds,
 )
 
-__version__ = "2.27.0"
+__version__ = "2.28.0"
 __author__ = "Whizurai Labs"
 __email__ = "dev@whizurai.com"
 
@@ -177,7 +182,10 @@ __all__ = [
     "ModelCatalog",
     "NetworkError",
     "NotFoundError",
+    "OutcomeDetail",
     "OutcomeExecutionPolicy",
+    "OutcomeInputs",
+    "OutcomeList",
     "OutcomeQuoteRefusal",
     "OutcomeQuoteSource",
     "OutcomeRun",
@@ -186,6 +194,8 @@ __all__ = [
     "OutcomeRunQuote",
     "OutcomeRunResult",
     "OutcomeRunRevisionRef",
+    "OutcomeSummary",
+    "OutcomeVersionSummary",
     "OutcomesResource",
     "PrivateStorageDetails",
     "PrivateStoragePolicy",

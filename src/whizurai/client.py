@@ -41,12 +41,15 @@ from .types import (
     ModelCatalog,
     NetworkError,
     NotFoundError,
+    OutcomeDetail,
     OutcomeExecutionPolicy,
+    OutcomeList,
     OutcomeRun,
     OutcomeRunEvent,
     OutcomeRunHandle,
     OutcomeRunQuote,
     OutcomeRunResult,
+    OutcomeVersionSummary,
     PrivateStoragePolicy,
     RateLimitError,
     RerankResponse,
@@ -67,7 +70,7 @@ from .types import (
 
 logger = logging.getLogger(__name__)
 
-SDK_VERSION = "2.27.0"
+SDK_VERSION = "2.28.0"
 
 
 class WhizuraiClient:
@@ -1278,6 +1281,49 @@ class OutcomesResource:
             "POST", f"/v1/outcomes/{quote(slug, safe='')}/quote", data=body
         )
         return OutcomeRunQuote.model_validate(data["quote"])
+
+    async def list(
+        self,
+        *,
+        scope: Optional[str] = None,
+        search: Optional[str] = None,
+        visibility: Optional[str] = None,
+        limit: Optional[int] = None,
+        cursor: Optional[str] = None,
+    ) -> OutcomeList:
+        """Published outcomes the key can run, cursor-paginated (``GET /v1/outcomes``):
+        the organization's own, or the marketplace's with ``scope="marketplace"``. Matches
+        sdk-js ``outcomes.list``."""
+        params: Dict[str, Any] = {}
+        for key, value in (
+            ("scope", scope),
+            ("search", search),
+            ("visibility", visibility),
+            ("limit", limit),
+            ("cursor", cursor),
+        ):
+            if value is not None:
+                params[key] = value
+        data = await self._client._make_request("GET", "/v1/outcomes", params=params or None)
+        return OutcomeList.model_validate(data or {})
+
+    async def get(self, slug: str, version: Optional[str] = None) -> OutcomeDetail:
+        """One outcome: the inputs a run takes (``inputs.fields``) and the results it returns
+        (``GET /v1/outcomes/{slug}``). With ``version``, the outcome as that version published
+        it (``GET /v1/outcomes/{slug}/versions/{version}``); without, the latest."""
+        path = f"/v1/outcomes/{quote(slug, safe='')}"
+        if version:
+            path = f"{path}/versions/{quote(version, safe='')}"
+        data = await self._client._make_request("GET", path)
+        return OutcomeDetail.model_validate(data["outcome"])
+
+    async def versions(self, slug: str) -> List[OutcomeVersionSummary]:
+        """Every published version of an outcome, newest first
+        (``GET /v1/outcomes/{slug}/versions``)."""
+        data = await self._client._make_request(
+            "GET", f"/v1/outcomes/{quote(slug, safe='')}/versions"
+        )
+        return [OutcomeVersionSummary.model_validate(v) for v in (data or {}).get("versions", [])]
 
     async def get_run(self, run_id: str) -> OutcomeRun:
         """One run's status (``GET /v1/outcomes/runs/{id}``)."""
