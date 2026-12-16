@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.28.0
+
+### Added
+
+- `client.outcomes.list(scope=, search=, visibility=, limit=, cursor=)`: published outcomes the
+  key can run, its organization's or the marketplace's (`GET /v1/outcomes`).
+- `client.outcomes.get(slug, version=None)`: one outcome's inputs (`inputs.fields`) and declared
+  results, at the latest published version or at the one named.
+- `client.outcomes.versions(slug)`: every published version, newest first.
+- Models `OutcomeSummary`, `OutcomeList`, `OutcomeDetail`, `OutcomeInputs`,
+  `OutcomeVersionSummary`. Matches sdk-js 3.27.0 (whizai-platform Stage 2b). `list` and `get`
+  need the `catalog.read` scope; `versions` and `get` with a version need `outcomes.read`.
+
 ## 2.27.0
 
 ### Added

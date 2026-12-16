@@ -83,7 +83,12 @@ from .types import (
     OutcomeRun,
     OutcomeRunEvent,
     OutcomeRunHandle,
+    OutcomeDetail,
+    OutcomeInputs,
+    OutcomeList,
     OutcomeRunQuote,
+    OutcomeSummary,
+    OutcomeVersionSummary,
     OutcomeRunResult,
     OutcomeRunRevisionRef,
     PrivateStorageDetails,
@@ -124,7 +129,7 @@ from .types import (
     total_duration_seconds,
 )
 
-__version__ = "2.27.0"
+__version__ = "2.28.0"
 __author__ = "Whizurai Labs"
 __email__ = "dev@whizurai.com"
 
@@ -183,7 +188,12 @@ __all__ = [
     "OutcomeRun",
     "OutcomeRunEvent",
     "OutcomeRunHandle",
+    "OutcomeDetail",
+    "OutcomeInputs",
+    "OutcomeList",
     "OutcomeRunQuote",
+    "OutcomeSummary",
+    "OutcomeVersionSummary",
     "OutcomeRunResult",
     "OutcomeRunRevisionRef",
     "OutcomesResource",

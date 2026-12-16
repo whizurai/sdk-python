@@ -543,6 +543,73 @@ class OutcomeQuoteRefusal(BaseModel):
     message: str
 
 
+class OutcomeSummary(BaseModel):
+    """One published outcome, as ``GET /v1/outcomes`` lists it."""
+
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+
+    slug: str
+    name: str
+    tagline: Optional[str] = None
+    description: Optional[str] = None
+    category: Optional[str] = None
+    tags: List[str] = Field(default_factory=list)
+    visibility: str
+    #: True when the caller's organization published it.
+    owned: bool
+    #: The newest published version label. A run without ``outcome_version`` uses it.
+    latest_version: Optional[str] = Field(default=None, alias="latestVersion")
+    published_at: Optional[str] = Field(default=None, alias="publishedAt")
+    #: The author's estimate. Ask for a quote for the price of a specific run.
+    estimated_acu: Optional[float] = Field(default=None, alias="estimatedACU")
+
+
+class OutcomeList(BaseModel):
+    """One page of ``GET /v1/outcomes``."""
+
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+
+    outcomes: List[OutcomeSummary] = Field(default_factory=list)
+    next_cursor: Optional[str] = Field(default=None, alias="nextCursor")
+
+
+class OutcomeInputs(BaseModel):
+    """What a run of an outcome asks of its caller."""
+
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+
+    #: Inputs to supply, each a dict with ``fieldKey`` (the key in ``inputs``), ``type``, ``required``.
+    fields: List[Dict[str, Any]] = Field(default_factory=list)
+    #: Inputs already decided: ``{"field", "source": "upstream" | "configured", "value"?}``.
+    satisfied: List[Dict[str, Any]] = Field(default_factory=list)
+    #: The values the author fixed, keyed by field.
+    execution_values: Dict[str, Any] = Field(default_factory=dict, alias="executionValues")
+
+
+class OutcomeDetail(OutcomeSummary):
+    """``outcome`` of ``GET /v1/outcomes/{slug}`` and of one version of it."""
+
+    #: The version this description is of.
+    version: str
+    long_description: Optional[str] = Field(default=None, alias="longDescription")
+    estimated_duration: Optional[float] = Field(default=None, alias="estimatedDuration")
+    inputs: OutcomeInputs
+    #: What a successful run returns: ``{"key", "label"}``, keyed as in the run's ``result``.
+    results: List[Dict[str, Any]] = Field(default_factory=list)
+    variants: List[Dict[str, Any]] = Field(default_factory=list)
+
+
+class OutcomeVersionSummary(BaseModel):
+    """One row of ``GET /v1/outcomes/{slug}/versions`` (newest first)."""
+
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+
+    version: str
+    published_at: str = Field(alias="publishedAt")
+    #: Present only for the organization that published the outcome.
+    published_by_id: Optional[str] = Field(default=None, alias="publishedById")
+
+
 class OutcomeRunQuote(BaseModel):
     """``quote`` of ``POST /v1/outcomes/{slug}/quote``: what a run with these inputs would
     hold from the balance, and whether it would start now. Nothing is started; one credit is

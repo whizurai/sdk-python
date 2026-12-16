@@ -60,6 +60,50 @@ async def test_quote_sends_body_and_parses_quote(client):
     assert q.can_start is True and q.refusal is None
 
 
+async def test_list_get_and_versions_read_the_catalog(client):
+    summary = {
+        "slug": "poster",
+        "name": "Poster",
+        "tagline": None,
+        "description": None,
+        "category": None,
+        "tags": [],
+        "visibility": "private",
+        "owned": True,
+        "latestVersion": "v2",
+        "publishedAt": "2026-12-01T00:00:00.000Z",
+        "estimatedACU": 3,
+    }
+    client._make_request = AsyncMock(return_value={"outcomes": [summary], "nextCursor": "c1"})
+    page = await client.outcomes.list(scope="marketplace", search="post", limit=5)
+    assert client._make_request.call_args.args == ("GET", "/v1/outcomes")
+    assert client._make_request.call_args.kwargs["params"] == {"scope": "marketplace", "search": "post", "limit": 5}
+    assert page.next_cursor == "c1" and page.outcomes[0].latest_version == "v2"
+
+    detail = {
+        **summary,
+        "version": "v2",
+        "longDescription": None,
+        "estimatedDuration": None,
+        "inputs": {"fields": [{"fieldKey": "title", "type": "text", "required": True}], "satisfied": [], "executionValues": {}},
+        "results": [{"key": "image", "label": "Image"}],
+        "variants": [],
+    }
+    client._make_request = AsyncMock(return_value={"outcome": detail})
+    got = await client.outcomes.get("poster")
+    assert client._make_request.call_args.args == ("GET", "/v1/outcomes/poster")
+    assert got.inputs.fields[0]["fieldKey"] == "title" and got.results[0]["key"] == "image"
+
+    await client.outcomes.get("poster", "v1")
+    assert client._make_request.call_args.args == ("GET", "/v1/outcomes/poster/versions/v1")
+
+    client._make_request = AsyncMock(return_value={"versions": [{"version": "v2", "publishedAt": "2026-12-01T00:00:00.000Z"}]})
+    versions = await client.outcomes.versions("poster")
+    assert client._make_request.call_args.args == ("GET", "/v1/outcomes/poster/versions")
+    assert versions[0].version == "v2" and versions[0].published_by_id is None
+
+
+
 async def test_run_and_quote_pin_an_outcome_version(client):
     client._make_request = AsyncMock(
         return_value={"outcomeRun": {"id": "or_9", "status": "PENDING", "outcomeVersion": "v2", "statusUrl": "/v1/outcomes/runs/or_9"}}

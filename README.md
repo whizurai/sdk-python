@@ -88,6 +88,11 @@ await client.automations.one_shot(
 
 ## Quoting an outcome run
 
+`client.outcomes.list(scope="marketplace", search="poster")` lists published outcomes (the
+organization's own by default); `client.outcomes.get(slug)` returns one outcome's
+`inputs.fields` and declared `results`; `client.outcomes.versions(slug)` lists its published
+versions and `client.outcomes.get(slug, "v2")` reads one of them.
+
 `run` and `quote` take `outcome_version="v3"` to pin an exact published version (omitted:
 the latest); `quote.outcome_version` says which was priced.
 
