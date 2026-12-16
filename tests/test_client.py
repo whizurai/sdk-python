@@ -99,6 +99,14 @@ class TestMakeRequest:
         with pytest.raises(ValidationError):
             await client._make_request("POST", "/v1/x", data={})
 
+    async def test_422_keeps_the_response_body(self, client):
+        body = {"error": "VALIDATION_FAILED", "message": "no", "details": {"issues": [{"code": "contract", "message": "x"}]}}
+        client.client.request = AsyncMock(return_value=fake_response(422, body))
+        with pytest.raises(ValidationError) as raised:
+            await client._make_request("POST", "/v1/x", data={})
+        assert raised.value.status_code == 422
+        assert raised.value.response["details"]["issues"][0]["code"] == "contract"
+
     async def test_400_api_error(self, client):
         client.client.request = AsyncMock(
             return_value=fake_response(409, {"message": "conflict"})

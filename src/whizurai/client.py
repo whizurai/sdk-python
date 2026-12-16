@@ -42,6 +42,9 @@ from .types import (
     NetworkError,
     NotFoundError,
     OutcomeDetail,
+    OutcomeDraft,
+    OutcomeDraftList,
+    OutcomeDraftValidation,
     OutcomeExecutionPolicy,
     OutcomeList,
     OutcomeRun,
@@ -51,6 +54,7 @@ from .types import (
     OutcomeRunResult,
     OutcomeVersionSummary,
     PrivateStoragePolicy,
+    PublishedOutcomeVersion,
     RateLimitError,
     RerankResponse,
     RerankResult,
@@ -70,7 +74,7 @@ from .types import (
 
 logger = logging.getLogger(__name__)
 
-SDK_VERSION = "2.28.0"
+SDK_VERSION = "2.29.0"
 
 
 class WhizuraiClient:
@@ -188,7 +192,9 @@ class WhizuraiClient:
                     )
                 if response.status_code in (400, 422):
                     raise ValidationError(
-                        f"Validation error: {message or 'invalid request data'}"
+                        f"Validation error: {message or 'invalid request data'}",
+                        status_code=response.status_code,
+                        response=error_data if isinstance(error_data, dict) else None,
                     )
                 if 400 <= response.status_code < 500:
                     raise APIError(
@@ -1324,6 +1330,100 @@ class OutcomesResource:
             "GET", f"/v1/outcomes/{quote(slug, safe='')}/versions"
         )
         return [OutcomeVersionSummary.model_validate(v) for v in (data or {}).get("versions", [])]
+
+    @staticmethod
+    def _draft_path(draft_id: str) -> str:
+        return f"/v1/outcome-drafts/{quote(draft_id, safe='')}"
+
+    async def create_draft(
+        self,
+        name: str,
+        composition: Dict[str, Any],
+        *,
+        slug: Optional[str] = None,
+        metadata: Optional[Dict[str, Any]] = None,
+    ) -> OutcomeDraft:
+        """Create a draft from an authored composition (``POST /v1/outcome-drafts``):
+        ``{"steps": [...], "fields": [...], "results": [...]}``. The platform compiles it. A
+        draft is saved even when it could not be published yet: ask :meth:`validate_draft`.
+        Needs the ``outcomes.write`` scope by name. A slug in use is a 409 ``SLUG_TAKEN``
+        (:class:`APIError`). Matches sdk-js ``outcomes.createDraft``."""
+        body: Dict[str, Any] = {"name": name, "composition": composition}
+        if slug is not None:
+            body["slug"] = slug
+        if metadata is not None:
+            body["metadata"] = metadata
+        data = await self._client._make_request("POST", "/v1/outcome-drafts", data=body)
+        return OutcomeDraft.model_validate(data["draft"])
+
+    async def list_drafts(
+        self, *, limit: Optional[int] = None, cursor: Optional[str] = None
+    ) -> OutcomeDraftList:
+        """The organization's drafts, most recently changed first (``GET /v1/outcome-drafts``)."""
+        params: Dict[str, Any] = {}
+        if limit is not None:
+            params["limit"] = limit
+        if cursor is not None:
+            params["cursor"] = cursor
+        data = await self._client._make_request("GET", "/v1/outcome-drafts", params=params or None)
+        return OutcomeDraftList.model_validate(data or {})
+
+    async def get_draft(self, draft_id: str) -> OutcomeDraft:
+        """One draft, with the ``revision`` to send back when changing or publishing it."""
+        data = await self._client._make_request("GET", self._draft_path(draft_id))
+        return OutcomeDraft.model_validate(data["draft"])
+
+    async def update_draft(
+        self,
+        draft_id: str,
+        expected_revision: int,
+        *,
+        name: Optional[str] = None,
+        composition: Optional[Dict[str, Any]] = None,
+        metadata: Optional[Dict[str, Any]] = None,
+    ) -> OutcomeDraft:
+        """Change a draft (``PATCH /v1/outcome-drafts/{id}``). ``expected_revision`` is the
+        revision last read; if the draft has changed since, nothing is written and a 409
+        ``REVISION_CONFLICT`` :class:`APIError` is raised
+        (``error.response["details"]["currentRevision"]``). Returns the draft at its new
+        revision."""
+        body: Dict[str, Any] = {"expectedRevision": expected_revision}
+        for key, value in (("name", name), ("composition", composition), ("metadata", metadata)):
+            if value is not None:
+                body[key] = value
+        data = await self._client._make_request("PATCH", self._draft_path(draft_id), data=body)
+        return OutcomeDraft.model_validate(data["draft"])
+
+    async def delete_draft(self, draft_id: str) -> None:
+        """Delete a draft. A published outcome is not deleted here."""
+        await self._client._make_request("DELETE", self._draft_path(draft_id))
+
+    async def validate_draft(self, draft_id: str) -> OutcomeDraftValidation:
+        """Whether the draft can be published, and what stops it. Writes nothing."""
+        data = await self._client._make_request(
+            "POST", f"{self._draft_path(draft_id)}/validate", data={}
+        )
+        return OutcomeDraftValidation.model_validate(data)
+
+    async def publish_draft(self, draft_id: str, expected_revision: int) -> PublishedOutcomeVersion:
+        """Publish exactly the revision named (``POST /v1/outcome-drafts/{id}/publish``). Runs
+        nothing. Needs the ``outcomes.publish`` scope by name. A draft that has moved on is a
+        409 ``REVISION_CONFLICT`` :class:`APIError`; one that does not pass the publish check
+        is a 422 :class:`ValidationError` whose ``response["details"]["issues"]`` lists why."""
+        data = await self._client._make_request(
+            "POST",
+            f"{self._draft_path(draft_id)}/publish",
+            data={"expectedRevision": expected_revision},
+        )
+        return PublishedOutcomeVersion.model_validate(data["published"])
+
+    async def draft_next_version(self, slug: str) -> OutcomeDraft:
+        """A draft of the next version of an outcome the organization published
+        (``POST /v1/outcomes/{slug}/drafts``). Returns the draft already open if there is one."""
+        data = await self._client._make_request(
+            "POST", f"/v1/outcomes/{quote(slug, safe='')}/drafts", data={}
+        )
+        return OutcomeDraft.model_validate(data["draft"])
 
     async def get_run(self, run_id: str) -> OutcomeRun:
         """One run's status (``GET /v1/outcomes/runs/{id}``)."""

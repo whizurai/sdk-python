@@ -78,6 +78,10 @@ from .types import (
     NetworkError,
     NotFoundError,
     OutcomeDetail,
+    OutcomeDraft,
+    OutcomeDraftIssue,
+    OutcomeDraftList,
+    OutcomeDraftValidation,
     OutcomeExecutionPolicy,
     OutcomeInputs,
     OutcomeList,
@@ -93,6 +97,7 @@ from .types import (
     OutcomeVersionSummary,
     PrivateStorageDetails,
     PrivateStoragePolicy,
+    PublishedOutcomeVersion,
     RateLimitError,
     RerankResponse,
     RerankResult,
@@ -129,7 +134,7 @@ from .types import (
     total_duration_seconds,
 )
 
-__version__ = "2.28.0"
+__version__ = "2.29.0"
 __author__ = "Whizurai Labs"
 __email__ = "dev@whizurai.com"
 
@@ -183,6 +188,10 @@ __all__ = [
     "NetworkError",
     "NotFoundError",
     "OutcomeDetail",
+    "OutcomeDraft",
+    "OutcomeDraftIssue",
+    "OutcomeDraftList",
+    "OutcomeDraftValidation",
     "OutcomeExecutionPolicy",
     "OutcomeInputs",
     "OutcomeList",
@@ -199,6 +208,7 @@ __all__ = [
     "OutcomesResource",
     "PrivateStorageDetails",
     "PrivateStoragePolicy",
+    "PublishedOutcomeVersion",
     "RateLimitError",
     "RerankResponse",
     "RerankResult",

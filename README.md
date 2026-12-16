@@ -93,6 +93,13 @@ organization's own by default); `client.outcomes.get(slug)` returns one outcome'
 `inputs.fields` and declared `results`; `client.outcomes.versions(slug)` lists its published
 versions and `client.outcomes.get(slug, "v2")` reads one of them.
 
+Author an outcome without the dashboard: `create_draft(name, composition)`,
+`validate_draft(id)` (what stops a publish), `update_draft(id, expected_revision, composition=...)`
+and `publish_draft(id, expected_revision)`, which returns the `version` to pin with
+`outcome_version`. `draft_next_version(slug)` opens a draft of a published outcome's next
+version. A stale `expected_revision` raises a 409 `APIError`; the key needs `outcomes.write` and,
+to publish, `outcomes.publish`.
+
 `run` and `quote` take `outcome_version="v3"` to pin an exact published version (omitted:
 the latest); `quote.outcome_version` says which was priced.
 
