@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.29.0
+
+### Added
+
+- Outcome drafts on `client.outcomes`: `create_draft(name, composition, slug=, metadata=)`,
+  `list_drafts()`, `get_draft(id)`, `update_draft(id, expected_revision, ...)`,
+  `delete_draft(id)`, `validate_draft(id)`, `publish_draft(id, expected_revision)` and
+  `draft_next_version(slug)`. Models `OutcomeDraft`, `OutcomeDraftList`,
+  `OutcomeDraftValidation`, `OutcomeDraftIssue`, `PublishedOutcomeVersion`. Matches sdk-js
+  3.28.0 (whizai-platform Stage 2c).
+- A stale `expected_revision` raises `APIError` with `status_code == 409` and the body in
+  `response` (`response["error"] == "REVISION_CONFLICT"`).
+- `ValidationError` now carries `status_code` and `response`, so a draft that does not pass the
+  publish check (422 `VALIDATION_FAILED`) exposes `response["details"]["issues"]`. Its message
+  is unchanged.
+
 ## 2.28.0
 
 ### Added

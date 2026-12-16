@@ -104,6 +104,51 @@ async def test_list_get_and_versions_read_the_catalog(client):
 
 
 
+async def test_drafts_create_change_validate_publish(client):
+    composition = {
+        "steps": [{"id": "render", "capabilityId": "image:generate", "bindings": {"prompt": {"kind": "creator", "fieldKey": "title"}}}],
+        "fields": [{"fieldKey": "title", "label": "Title", "uiControl": "text", "required": True}],
+        "results": [{"key": "poster", "label": "Poster", "stepId": "render", "outputKey": "image"}],
+    }
+    draft = {"id": "d1", "slug": "poster", "name": "Poster", "version": "v1", "status": "draft", "revision": 1, "composition": composition}
+
+    client._make_request = AsyncMock(return_value={"draft": draft})
+    created = await client.outcomes.create_draft("Poster", composition, metadata={"tagline": "A poster"})
+    assert client._make_request.call_args.args == ("POST", "/v1/outcome-drafts")
+    assert client._make_request.call_args.kwargs["data"] == {"name": "Poster", "composition": composition, "metadata": {"tagline": "A poster"}}
+    assert created.revision == 1 and created.composition == composition
+
+    client._make_request = AsyncMock(return_value={"draft": {**draft, "revision": 2}})
+    changed = await client.outcomes.update_draft("d1", 1, name="Poster 2")
+    assert client._make_request.call_args.args == ("PATCH", "/v1/outcome-drafts/d1")
+    assert client._make_request.call_args.kwargs["data"] == {"expectedRevision": 1, "name": "Poster 2"}
+    assert changed.revision == 2
+
+    client._make_request = AsyncMock(return_value={"revision": 2, "publishable": False, "issues": [{"code": "missing_source", "message": "Prompt has no source", "stepId": "render"}]})
+    checked = await client.outcomes.validate_draft("d1")
+    assert client._make_request.call_args.args == ("POST", "/v1/outcome-drafts/d1/validate")
+    assert not checked.publishable and checked.issues[0].step_id == "render"
+
+    client._make_request = AsyncMock(return_value={"published": {"slug": "poster", "version": "v1", "publishedAt": "2026-12-16T00:00:00.000Z", "outcomeId": "d1", "revision": 2}})
+    published = await client.outcomes.publish_draft("d1", 2)
+    assert client._make_request.call_args.args == ("POST", "/v1/outcome-drafts/d1/publish")
+    assert client._make_request.call_args.kwargs["data"] == {"expectedRevision": 2}
+    assert published.version == "v1" and published.outcome_id == "d1"
+
+    client._make_request = AsyncMock(return_value={"draft": {**draft, "id": "d2", "version": "v2"}})
+    assert (await client.outcomes.draft_next_version("poster")).version == "v2"
+    assert client._make_request.call_args.args == ("POST", "/v1/outcomes/poster/drafts")
+
+    client._make_request = AsyncMock(return_value={"drafts": [draft], "nextCursor": None})
+    page = await client.outcomes.list_drafts(limit=5)
+    assert client._make_request.call_args.kwargs["params"] == {"limit": 5}
+    assert page.drafts[0].id == "d1" and page.next_cursor is None
+
+    client._make_request = AsyncMock(return_value={})
+    await client.outcomes.delete_draft("d2")
+    assert client._make_request.call_args.args == ("DELETE", "/v1/outcome-drafts/d2")
+
+
 async def test_run_and_quote_pin_an_outcome_version(client):
     client._make_request = AsyncMock(
         return_value={"outcomeRun": {"id": "or_9", "status": "PENDING", "outcomeVersion": "v2", "statusUrl": "/v1/outcomes/runs/or_9"}}

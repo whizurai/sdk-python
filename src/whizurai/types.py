@@ -610,6 +610,79 @@ class OutcomeVersionSummary(BaseModel):
     published_by_id: Optional[str] = Field(default=None, alias="publishedById")
 
 
+class OutcomeDraft(BaseModel):
+    """An outcome draft. ``composition`` is the authored form (steps, fields, results), as
+    the API takes it; ``revision`` is sent back as ``expected_revision`` to change or
+    publish the draft."""
+
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+
+    id: str
+    slug: str
+    name: str
+    #: The label this draft publishes as.
+    version: str
+    status: str
+    revision: int
+    tagline: Optional[str] = None
+    description: Optional[str] = None
+    long_description: Optional[str] = Field(default=None, alias="longDescription")
+    category: Optional[str] = None
+    tags: List[str] = Field(default_factory=list)
+    visibility: Optional[str] = None
+    #: None on a draft the dashboard builder last wrote; send a composition to replace it.
+    composition: Optional[Dict[str, Any]] = None
+    created_at: Optional[str] = Field(default=None, alias="createdAt")
+    updated_at: Optional[str] = Field(default=None, alias="updatedAt")
+
+
+class OutcomeDraftList(BaseModel):
+    """One page of ``GET /v1/outcome-drafts``."""
+
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+
+    drafts: List[OutcomeDraft] = Field(default_factory=list)
+    next_cursor: Optional[str] = Field(default=None, alias="nextCursor")
+
+
+class OutcomeDraftIssue(BaseModel):
+    """One reason a draft cannot be published."""
+
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+
+    code: str
+    message: str
+    step_id: Optional[str] = Field(default=None, alias="stepId")
+    input_key: Optional[str] = Field(default=None, alias="inputKey")
+    result_key: Optional[str] = Field(default=None, alias="resultKey")
+
+
+class OutcomeDraftValidation(BaseModel):
+    """Answer of ``POST /v1/outcome-drafts/{id}/validate``. Nothing is written."""
+
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+
+    #: The revision that was checked.
+    revision: int
+    publishable: bool
+    issues: List[OutcomeDraftIssue] = Field(default_factory=list)
+
+
+class PublishedOutcomeVersion(BaseModel):
+    """``published`` of ``POST /v1/outcome-drafts/{id}/publish``."""
+
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+
+    slug: str
+    #: Pass it as ``outcome_version`` to run or quote exactly this version.
+    version: str
+    published_at: str = Field(alias="publishedAt")
+    #: The outcome runs attach to. For a next-version draft it is the published outcome.
+    outcome_id: str = Field(alias="outcomeId")
+    #: The draft revision that was published.
+    revision: int
+
+
 class OutcomeRunQuote(BaseModel):
     """``quote`` of ``POST /v1/outcomes/{slug}/quote``: what a run with these inputs would
     hold from the balance, and whether it would start now. Nothing is started; one credit is
@@ -734,7 +807,19 @@ class RateLimitError(WhizuraiError):
 
 
 class ValidationError(WhizuraiError):
-    """Request validation error (400/422)."""
+    """Request validation error (400/422). ``response`` is the error body when the
+    server sent one, e.g. ``response["details"]["issues"]`` for a draft that does not
+    pass the publish check."""
+
+    def __init__(
+        self,
+        message: str,
+        status_code: Optional[int] = None,
+        response: Optional[Dict[str, Any]] = None,
+    ):
+        super().__init__(message)
+        self.status_code = status_code
+        self.response = response
 
 
 
