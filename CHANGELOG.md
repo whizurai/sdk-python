@@ -15,6 +15,9 @@
 - `ValidationError` now carries `status_code` and `response`, so a draft that does not pass the
   publish check (422 `VALIDATION_FAILED`) exposes `response["details"]["issues"]`. Its message
   is unchanged.
+- A composition field may carry `type`, `validation` and `semanticHints`. A draft the dashboard
+  builder wrote reads back with a composition; it is `None` only when the draft holds something
+  a composition cannot carry.
 
 ## 2.28.0
 

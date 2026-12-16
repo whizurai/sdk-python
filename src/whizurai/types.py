@@ -630,7 +630,10 @@ class OutcomeDraft(BaseModel):
     category: Optional[str] = None
     tags: List[str] = Field(default_factory=list)
     visibility: Optional[str] = None
-    #: None on a draft the dashboard builder last wrote; send a composition to replace it.
+    #: The authored form. A draft the dashboard builder last wrote is read back from what
+    #: it compiled to. None when that draft holds something a composition cannot carry;
+    #: sending a composition replaces what it does. A field may carry ``type``,
+    #: ``validation`` and ``semanticHints``.
     composition: Optional[Dict[str, Any]] = None
     created_at: Optional[str] = Field(default=None, alias="createdAt")
     updated_at: Optional[str] = Field(default=None, alias="updatedAt")
