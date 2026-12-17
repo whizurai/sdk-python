@@ -57,9 +57,29 @@ asyncio.run(main())
 | `client.files` | `upload`, `get`, `download` |
 | `client.triggers` | **Deprecated** — the platform removed `/v1/triggers`; use `client.automations` |
 
-Plus `client.health_check()`, `client.get_status()`, `client.ping()`, and the
-direct-inference methods `client.embed()` / `client.rerank()` /
-`client.transcribe()` below.
+Plus `client.health_check()`, `client.get_status()`, `client.ping()`, the
+catalogue reads `client.get_model_catalog()` / `client.get_video_routes()` /
+`client.get_provider_catalog()` below, and the direct-inference methods
+`client.embed()` / `client.rerank()` / `client.transcribe()` below.
+
+## Provider catalogue
+
+`client.get_provider_catalog(use_case=, host=, status=)` reads
+`GET /v1/model-router/provider-catalog` (permission `catalog.read`): every
+kie.ai and Wivy model WhizAI synced from the providers' own model lists, with
+its use cases, status, input fields per mode and published prices. Without
+`status`, only runnable models are listed: `candidate` runs only when named,
+`validated` may be routed to. List models and prices from here rather than
+keeping a table in the app.
+
+```python
+catalog = await client.get_provider_catalog(use_case="talking-picture")
+for m in catalog.models:
+    print(m.id, [(p.label, p.usd, p.unit) for mode in m.modes for p in mode.prices])
+```
+
+An unknown `use_case` raises a 400 error; 503 `CATALOG_UNAVAILABLE` means the
+platform could not read the catalogue.
 
 ## Automations
 

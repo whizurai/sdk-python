@@ -481,3 +481,58 @@ class TestHealth:
         client._make_request.assert_awaited_once_with(
             "GET", "/v1/model-router/catalog", params=None
         )
+
+    async def test_get_provider_catalog(self, client):
+        client._make_request = AsyncMock(
+            return_value={
+                "version": 1,
+                "useCases": ["talking-picture", "image-to-video"],
+                "useCase": "talking-picture",
+                "models": [
+                    {
+                        "id": "kieai/bytedance/omnihuman-1-5",
+                        "host": "kieai",
+                        "model": "bytedance/omnihuman-1-5",
+                        "status": "candidate",
+                        "useCases": ["talking-picture"],
+                        "modes": [
+                            {
+                                "mode": "default",
+                                "useCases": ["talking-picture"],
+                                "fields": {"image": "image_url", "audio": "audio_url"},
+                                "prices": [
+                                    {"usd": 0.14, "unit": "second", "label": "720p", "durationSec": 5}
+                                ],
+                            }
+                        ],
+                        "syncedAt": "2026-12-16T08:00:00Z",
+                    }
+                ],
+            }
+        )
+        catalog = await client.get_provider_catalog(
+            use_case="talking-picture", host="kieai", status="candidate"
+        )
+        client._make_request.assert_awaited_once_with(
+            "GET",
+            "/v1/model-router/provider-catalog",
+            params={"useCase": "talking-picture", "host": "kieai", "status": "candidate"},
+        )
+        assert catalog.use_case == "talking-picture"
+        model = catalog.models[0]
+        assert model.id == "kieai/bytedance/omnihuman-1-5"
+        assert model.use_cases == ["talking-picture"]
+        assert model.title is None
+        mode = model.modes[0]
+        assert mode.fields["audio"] == "audio_url"
+        assert mode.prices[0].usd == 0.14
+        assert mode.prices[0].duration_sec == 5
+        assert model.synced_at.year == 2026
+
+    async def test_get_provider_catalog_unfiltered(self, client):
+        client._make_request = AsyncMock(return_value={"version": 1, "useCases": [], "models": []})
+        catalog = await client.get_provider_catalog()
+        client._make_request.assert_awaited_once_with(
+            "GET", "/v1/model-router/provider-catalog", params=None
+        )
+        assert catalog.use_case is None
