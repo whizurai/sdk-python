@@ -20,6 +20,7 @@ import httpx
 from httpx import ConnectError, HTTPError, TimeoutException
 
 from .types import (
+    TERMINAL_OUTCOME_OPERATION_STATUSES,
     TERMINAL_OUTCOME_RUN_STATUSES,
     TERMINAL_RUN_STATUSES,
     APIError,
@@ -45,10 +46,9 @@ from .types import (
     OutcomeDraft,
     OutcomeDraftList,
     OutcomeDraftValidation,
-    OutcomeOperation,
-    TERMINAL_OUTCOME_OPERATION_STATUSES,
     OutcomeExecutionPolicy,
     OutcomeList,
+    OutcomeOperation,
     OutcomeRun,
     OutcomeRunEvent,
     OutcomeRunHandle,
