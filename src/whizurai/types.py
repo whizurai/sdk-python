@@ -501,6 +501,74 @@ class ModelCatalog(BaseModel):
     operations: List[CatalogOperationView]
 
 
+# ─── Provider catalogue (GET /v1/model-router/provider-catalog) ────────────
+
+ProviderCatalogUseCase = Literal[
+    "talking-picture", "image-to-video", "text-to-video", "text-to-image", "image-edit"
+]
+ProviderCatalogHost = Literal["kieai", "wivy"]
+ProviderCatalogStatus = Literal["candidate", "validated", "unlisted", "retired"]
+
+
+class ProviderCatalogPrice(BaseModel):
+    """A published price; ``unit`` is what ``usd`` is charged per."""
+
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+
+    usd: float
+    unit: Literal["second", "image", "video", "request", "other"]
+    resolution: Optional[str] = None
+    duration_sec: Optional[float] = Field(default=None, alias="durationSec")
+    label: str
+
+
+class ProviderCatalogMode(BaseModel):
+    """One way to call a model; ``fields`` maps a role (image, audio, prompt, …) to the provider's input field."""
+
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+
+    mode: str
+    use_cases: List[str] = Field(alias="useCases")
+    fields: Dict[str, str]
+    prices: List[ProviderCatalogPrice]
+
+
+class ProviderCatalogModel(BaseModel):
+    """A synced kie.ai or Wivy model. ``id`` is ``host/model``, also accepted as ``model``.
+
+    ``status`` ``candidate`` runs only when named, ``validated`` may be routed
+    to, ``unlisted`` is no longer listed by the provider, ``retired`` never runs.
+    """
+
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+
+    id: str
+    host: ProviderCatalogHost
+    model: str
+    title: Optional[str] = None
+    modality: Optional[str] = None
+    status: ProviderCatalogStatus
+    canonical: Optional[str] = None
+    use_cases: List[str] = Field(alias="useCases")
+    modes: List[ProviderCatalogMode]
+    source_url: Optional[str] = Field(default=None, alias="sourceUrl")
+    synced_at: Optional[datetime] = Field(default=None, alias="syncedAt")
+
+
+class ProviderCatalog(BaseModel):
+    """Every synced kie.ai and Wivy model with use cases, fields and prices. Mirrors ``ProviderCatalog`` in @whizurai/types.
+
+    Check ``version`` before trusting the rest.
+    """
+
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+
+    version: int
+    use_cases: List[str] = Field(alias="useCases")
+    use_case: Optional[str] = Field(default=None, alias="useCase")
+    models: List[ProviderCatalogModel]
+
+
 # ─── Outcome runs (/v1/outcomes) ────────────────────────────────────────────
 #
 # Mirrors ``@whizurai/types/outcomes`` 1.25.0. Only what interactive item runs

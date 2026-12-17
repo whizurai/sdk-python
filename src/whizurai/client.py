@@ -54,6 +54,7 @@ from .types import (
     OutcomeRunResult,
     OutcomeVersionSummary,
     PrivateStoragePolicy,
+    ProviderCatalog,
     PublishedOutcomeVersion,
     RateLimitError,
     RerankResponse,
@@ -74,7 +75,7 @@ from .types import (
 
 logger = logging.getLogger(__name__)
 
-SDK_VERSION = "2.29.0"
+SDK_VERSION = "2.30.0"
 
 
 class WhizuraiClient:
@@ -612,6 +613,33 @@ class WhizuraiClient:
         params = {"operation": operation} if operation else None
         data = await self._make_request("GET", "/v1/model-router/catalog", params=params)
         return ModelCatalog.model_validate(data)
+
+    async def get_provider_catalog(
+        self,
+        use_case: Optional[str] = None,
+        host: Optional[str] = None,
+        status: Optional[str] = None,
+    ) -> ProviderCatalog:
+        """The provider catalogue (``GET /v1/model-router/provider-catalog``).
+
+        Every kie.ai and Wivy model WhizAI synced from the providers' own
+        lists, with its use cases, status, input fields per mode and published
+        prices. Filter by ``use_case`` (``talking-picture``, ``image-to-video``,
+        ``text-to-video``, ``text-to-image``, ``image-edit``), ``host``
+        (``kieai``, ``wivy``) and ``status``. Without ``status``, only runnable
+        models (``candidate``, ``validated``) are listed. The platform answers
+        400 for an unknown use case and 503 ``CATALOG_UNAVAILABLE`` when it
+        cannot read the catalogue.
+        """
+        params = {
+            key: value
+            for key, value in (("useCase", use_case), ("host", host), ("status", status))
+            if value
+        }
+        data = await self._make_request(
+            "GET", "/v1/model-router/provider-catalog", params=params or None
+        )
+        return ProviderCatalog.model_validate(data)
 
     async def ping(self) -> bool:
         """Return ``True`` if the platform is reachable."""

@@ -97,6 +97,13 @@ from .types import (
     OutcomeVersionSummary,
     PrivateStorageDetails,
     PrivateStoragePolicy,
+    ProviderCatalog,
+    ProviderCatalogHost,
+    ProviderCatalogMode,
+    ProviderCatalogModel,
+    ProviderCatalogPrice,
+    ProviderCatalogStatus,
+    ProviderCatalogUseCase,
     PublishedOutcomeVersion,
     RateLimitError,
     RerankResponse,
@@ -134,7 +141,7 @@ from .types import (
     total_duration_seconds,
 )
 
-__version__ = "2.29.0"
+__version__ = "2.30.0"
 __author__ = "Whizurai Labs"
 __email__ = "dev@whizurai.com"
 
@@ -208,6 +215,13 @@ __all__ = [
     "OutcomesResource",
     "PrivateStorageDetails",
     "PrivateStoragePolicy",
+    "ProviderCatalog",
+    "ProviderCatalogHost",
+    "ProviderCatalogMode",
+    "ProviderCatalogModel",
+    "ProviderCatalogPrice",
+    "ProviderCatalogStatus",
+    "ProviderCatalogUseCase",
     "PublishedOutcomeVersion",
     "RateLimitError",
     "RerankResponse",
