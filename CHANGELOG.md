@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.30.0
+
+### Added
+
+- `client.get_provider_catalog(use_case=None, host=None, status=None)` for
+  `GET /v1/model-router/provider-catalog` (whizai-platform #1336): every kie.ai and Wivy model
+  WhizAI synced from the providers' lists, with use cases, status, input fields per mode and
+  prices. Without `status`, only runnable models (`candidate`, `validated`) are listed. Models
+  `ProviderCatalog`, `ProviderCatalogModel`, `ProviderCatalogMode`, `ProviderCatalogPrice`;
+  aliases `ProviderCatalogUseCase`, `ProviderCatalogHost`, `ProviderCatalogStatus`. Mirrors
+  `@whizurai/types` 1.33.0 and sdk-js 3.30.0.
+
 ## 2.29.0
 
 ### Added
