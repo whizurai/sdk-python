@@ -43,6 +43,7 @@ from .types import (
     RECOMMENDED_RERANK_MODEL,
     RERANK_MAX_DOCUMENTS,
     SPEECH_SYNTHESIZE,
+    TERMINAL_OUTCOME_OPERATION_STATUSES,
     VIDEO_MULTI_SHOT,
     APIError,
     Artifact,
@@ -63,6 +64,7 @@ from .types import (
     EmbeddingsResponse,
     ExecuteCapabilityResponse,
     ExecutionPolicy,
+    GeneratedOutcomeDraft,
     GenerateTextChoice,
     GenerateTextResponse,
     HealthResponse,
@@ -85,6 +87,10 @@ from .types import (
     OutcomeExecutionPolicy,
     OutcomeInputs,
     OutcomeList,
+    OutcomeOperation,
+    OutcomeOperationError,
+    OutcomeOperationResult,
+    OutcomeOutputContract,
     OutcomeQuoteRefusal,
     OutcomeQuoteSource,
     OutcomeRun,
@@ -141,7 +147,7 @@ from .types import (
     total_duration_seconds,
 )
 
-__version__ = "2.30.0"
+__version__ = "2.31.0"
 __author__ = "Whizurai Labs"
 __email__ = "dev@whizurai.com"
 
@@ -153,6 +159,7 @@ __all__ = [
     "RECOMMENDED_RERANK_MODEL",
     "RERANK_MAX_DOCUMENTS",
     "SPEECH_SYNTHESIZE",
+    "TERMINAL_OUTCOME_OPERATION_STATUSES",
     "VIDEO_MULTI_SHOT",
     "APIError",
     # Artifacts
@@ -182,6 +189,7 @@ __all__ = [
     # Health and status
     "GenerateTextChoice",
     "GenerateTextResponse",
+    "GeneratedOutcomeDraft",
     "HealthResponse",
     "ImageGenerateInput",
     "ImageGenerateReference",
@@ -202,6 +210,10 @@ __all__ = [
     "OutcomeExecutionPolicy",
     "OutcomeInputs",
     "OutcomeList",
+    "OutcomeOperation",
+    "OutcomeOperationError",
+    "OutcomeOperationResult",
+    "OutcomeOutputContract",
     "OutcomeQuoteRefusal",
     "OutcomeQuoteSource",
     "OutcomeRun",

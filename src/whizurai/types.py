@@ -754,6 +754,60 @@ class PublishedOutcomeVersion(BaseModel):
     revision: int
 
 
+class GeneratedOutcomeDraft(BaseModel):
+    """The draft a generation operation made. Read it whole with ``outcomes.get_draft``."""
+
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+
+    id: str
+    slug: str
+    revision: int
+    #: Whether the draft passes the publish check as it stands.
+    publishable: bool
+
+
+class OutcomeOperationResult(BaseModel):
+    """``result`` of an operation that ``succeeded``."""
+
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+
+    draft: GeneratedOutcomeDraft
+    #: What stops the draft from being published, in sentences. Empty when it is publishable.
+    problems: List[str] = Field(default_factory=list)
+    #: What the description asked for that no available capability does. Empty when nothing.
+    missing: str = ""
+
+
+class OutcomeOperationError(BaseModel):
+    """``error`` of an operation that ``failed`` or was ``cancelled``."""
+
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+
+    #: ``PLANNING_FAILED`` or ``CANCELLED``.
+    code: str
+    message: str
+
+
+#: Statuses at which an operation is finished and will not change further.
+TERMINAL_OUTCOME_OPERATION_STATUSES = frozenset({"succeeded", "failed", "cancelled"})
+
+
+class OutcomeOperation(BaseModel):
+    """A long-running operation (``GET /v1/operations/{id}``). The only kind today is
+    ``outcome_draft_generation``. It never publishes and never runs anything."""
+
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+
+    id: str
+    kind: str
+    #: ``pending``, ``running``, ``succeeded``, ``failed`` or ``cancelled``.
+    status: str
+    created_at: str = Field(alias="createdAt")
+    completed_at: Optional[str] = Field(default=None, alias="completedAt")
+    result: Optional[OutcomeOperationResult] = None
+    error: Optional[OutcomeOperationError] = None
+
+
 class OutcomeRunQuote(BaseModel):
     """``quote`` of ``POST /v1/outcomes/{slug}/quote``: what a run with these inputs would
     hold from the balance, and whether it would start now. Nothing is started; one credit is
@@ -781,6 +835,21 @@ class OutcomeRunRevisionRef(BaseModel):
     created_at: str = Field(alias="createdAt")
 
 
+class OutcomeOutputContract(BaseModel):
+    """Which declared results a finished run delivered. An empty list or string is a value;
+    null and an absent key are not."""
+
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+
+    #: ``satisfied``, ``partial`` (some results have no value; the run still succeeded),
+    #: ``unsatisfied`` (none has; the run is ``FAILED`` with ``OUTPUT_CONTRACT_UNSATISFIED``)
+    #: or ``undeclared`` (the version declares no results).
+    status: str
+    declared: List[str] = Field(default_factory=list)
+    produced: List[str] = Field(default_factory=list)
+    missing: List[str] = Field(default_factory=list)
+
+
 class OutcomeRun(BaseModel):
     """``outcomeRun`` of ``GET /v1/outcomes/runs/{id}``. ``interactive`` marks an item run.
 
@@ -804,6 +873,8 @@ class OutcomeRun(BaseModel):
     variant_slug: Optional[str] = Field(default=None, alias="variantSlug")
     inputs: Dict[str, Any] = Field(default_factory=dict)
     result: Optional[Dict[str, Any]] = None
+    #: None while there is nothing to report (unfinished, failed earlier, or interactive).
+    output_contract: Optional[OutcomeOutputContract] = Field(default=None, alias="outputContract")
     error_message: Optional[str] = Field(default=None, alias="errorMessage")
     error_code: Optional[str] = Field(default=None, alias="errorCode")
     estimated_acu: Optional[int] = Field(default=None, alias="estimatedACU")

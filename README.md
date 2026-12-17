@@ -120,6 +120,11 @@ and `publish_draft(id, expected_revision)`, which returns the `version` to pin w
 version. A stale `expected_revision` raises a 409 `APIError`; the key needs `outcomes.write` and,
 to publish, `outcomes.publish`.
 
+Start from a description instead: `generate_draft(description)` returns an operation and
+`wait_for_operation(operation.id)` returns it finished. `operation.result.draft` names the draft
+and says whether it is `publishable`; `result.problems` says what stops it. Nothing is published
+or run.
+
 `run` and `quote` take `outcome_version="v3"` to pin an exact published version (omitted:
 the latest); `quote.outcome_version` says which was priced.
 
