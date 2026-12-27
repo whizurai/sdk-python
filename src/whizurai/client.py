@@ -25,6 +25,7 @@ from .types import (
     TERMINAL_RUN_STATUSES,
     APIError,
     Artifact,
+    AudioEventsResponse,
     AudioTranscriptionResponse,
     AuthenticationError,
     Capability,
@@ -77,7 +78,7 @@ from .types import (
 
 logger = logging.getLogger(__name__)
 
-SDK_VERSION = "2.31.0"
+SDK_VERSION = "2.32.0"
 
 
 class WhizuraiClient:
@@ -490,6 +491,22 @@ class WhizuraiClient:
         if isinstance(data, dict) and "text" not in data and "jobId" in data:
             raise TranscriptionPendingError(data.get("jobId"), data.get("state"))
         return AudioTranscriptionResponse(**data)
+
+    async def detect_audio_events(self, file: str, *, timeout: Optional[float] = None) -> AudioEventsResponse:
+        """When the audience laughed in one recording (``POST /v1/audio/events``).
+
+        ``file`` is base64 audio (or a ``data:`` URL). Synchronous: allow a few
+        minutes per hour of audio with ``timeout`` (seconds). An outage raises,
+        so an empty ``events`` means no laughs were heard.
+
+        Served by model-router: requires ``inference_base_url``.
+        """
+        if not isinstance(file, str) or not file:
+            raise ValidationError("detect_audio_events() requires file (base64 audio)")
+        body: Dict[str, Any] = {"file": file}
+        if timeout is not None:
+            body["metadata"] = {"timeoutMs": int(timeout * 1000)}
+        return AudioEventsResponse(**await self._inference_request("/v1/audio/events", body, timeout=timeout))
 
     # ─── Gateway inference (POST /v1/generate/text, /v1/images/describe) ────
 

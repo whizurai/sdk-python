@@ -267,6 +267,33 @@ TRANSCRIPTION = {
 }
 
 
+class TestDetectAudioEvents:
+    async def test_posts_the_audio_and_parses(self, client):
+        client.client.request = AsyncMock(
+            return_value=fake_response(
+                200,
+                {
+                    "events": [{"kind": "laughter", "start": 1.0, "end": 2.5, "confidence": 0.9}],
+                    "duration": 3600.0,
+                    "provider": "local",
+                    "model": "panns-cnn14-dlm+laugh-head-v1",
+                },
+            )
+        )
+        res = await client.detect_audio_events("UklGRg==", timeout=900.0)
+        kwargs = client.client.request.call_args.kwargs
+        assert kwargs["url"] == "http://model-router.test/v1/audio/events"
+        assert kwargs["json"] == {"file": "UklGRg==", "metadata": {"timeoutMs": 900000}}
+        assert kwargs["timeout"] == 900.0
+        assert (res.events[0].kind, res.events[0].end, res.duration) == ("laughter", 2.5, 3600.0)
+
+    async def test_requires_audio(self, client):
+        client.client.request = AsyncMock()
+        with pytest.raises(ValidationError):
+            await client.detect_audio_events("")
+        client.client.request.assert_not_called()
+
+
 class TestTranscribe:
     async def test_posts_snake_case_body_and_parses(self, client):
         client.client.request = AsyncMock(return_value=fake_response(200, TRANSCRIPTION))

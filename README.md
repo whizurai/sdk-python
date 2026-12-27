@@ -433,6 +433,17 @@ Error messages are read from any body shape the platform returns:
 `{"error": {"code", "message"}}`, `{"error", "message"}`, or FastAPI's
 `{"detail": ...}` (string, `{"error", "message"}` object, or validation list).
 
+### Audio events (laughter)
+
+```python
+heard = await client.detect_audio_events(base64_audio, timeout=900.0)
+for laugh in heard.events:
+    print(laugh.start, laugh.end, laugh.confidence)  # seconds, seconds, 0..1
+```
+
+For recordings with an audience. An empty `events` means none was heard; an outage raises. Requires
+`inference_base_url`. What was measured: whizai-platform `docs/audio-events.md`.
+
 ### Transcription
 
 `client.transcribe(...)` calls model-router's `POST /v1/audio/transcriptions`.

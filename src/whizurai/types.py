@@ -1435,6 +1435,34 @@ class TranscriptionSegment(BaseModel):
     confidence: Optional[float] = None
 
 
+class AudioEvent(BaseModel):
+    """One laugh heard in a recording."""
+
+    model_config = ConfigDict(extra="allow")
+
+    #: ``laughter`` is the only kind today.
+    kind: str
+    #: Seconds from the start of the recording.
+    start: float
+    #: Seconds.
+    end: float
+    #: 0..1: the peak within the event.
+    confidence: float
+
+
+class AudioEventsResponse(BaseModel):
+    """Response of ``POST /v1/audio/events``. No laughs is an empty ``events``."""
+
+    model_config = ConfigDict(extra="allow", protected_namespaces=())
+
+    events: List[AudioEvent]
+    #: Length of the recording in seconds.
+    duration: float
+    provider: str
+    model: str
+    processing_seconds: Optional[float] = None
+
+
 class AudioTranscriptionResponse(BaseModel):
     """Response of ``POST /v1/audio/transcriptions``."""
 
