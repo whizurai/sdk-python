@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.32.0
+
+### Added
+
+- `client.detect_audio_events(file, timeout=)` calls model-router's `POST /v1/audio/events`: when the
+  audience laughed in one recording. Types `AudioEvent` and `AudioEventsResponse`. Matches sdk-js 3.31.0.
+
 ## 2.31.0
 
 ### Added
