@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.33.0
+
+### Added
+
+- `response_format=` on `generate_text()` and `describe_image()`: `{ "type": "json_object" }` or a JSON schema, forwarded
+  to the fleet runtime. Use it when the answer is parsed. Needs a platform with the matching gateway change;
+  an older gateway ignores it. Matches sdk-js 3.32.0.
+
 ## 2.32.0
 
 ### Added

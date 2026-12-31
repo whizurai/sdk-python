@@ -78,7 +78,7 @@ from .types import (
 
 logger = logging.getLogger(__name__)
 
-SDK_VERSION = "2.32.0"
+SDK_VERSION = "2.33.0"
 
 
 class WhizuraiClient:
@@ -520,6 +520,7 @@ class WhizuraiClient:
         temperature: Optional[float] = None,
         system_prompt: Optional[str] = None,
         reasoning_effort: Optional[str] = None,
+        response_format: Optional[Dict[str, Any]] = None,
         metadata: Optional[Dict[str, Any]] = None,
         timeout: Optional[float] = None,
     ) -> GenerateTextResponse:
@@ -531,6 +532,7 @@ class WhizuraiClient:
         Omitted ``model`` is ``chat``, fleet-required. ``timeout`` (seconds)
         bounds this HTTP call only. Sent once: a fleet inference is never
         retried by the client. The served model is the response's ``model``.
+        Pass ``response_format={"type": "json_object"}`` when the answer is parsed.
         """
         if not isinstance(prompt, str) or not prompt.strip():
             raise ValidationError("generate_text() requires a non-empty prompt.")
@@ -542,6 +544,7 @@ class WhizuraiClient:
             "temperature": temperature,
             "systemPrompt": system_prompt,
             "reasoningEffort": reasoning_effort,
+            "responseFormat": response_format,
             "metadata": metadata,
         }
         body.update({k: v for k, v in optional.items() if v is not None})
@@ -562,6 +565,7 @@ class WhizuraiClient:
         max_tokens: Optional[int] = None,
         temperature: Optional[float] = None,
         request_id: Optional[str] = None,
+        response_format: Optional[Dict[str, Any]] = None,
         metadata: Optional[Dict[str, Any]] = None,
         timeout: Optional[float] = None,
     ) -> DescribeImageResponse:
@@ -573,6 +577,7 @@ class WhizuraiClient:
         ``vision`` alias runs. Declare ``metadata={"priority": ...}``. Local
         vision models can be slow: set ``timeout`` (seconds) above
         ``metadata["timeoutMs"]``. Sent once, never retried by the client.
+        Pass ``response_format={"type": "json_object"}`` when the answer is parsed.
         """
         has_image = isinstance(image, str) and bool(image)
         has_url = isinstance(image_url, str) and bool(image_url)
@@ -591,6 +596,7 @@ class WhizuraiClient:
             "maxTokens": max_tokens,
             "temperature": temperature,
             "requestId": request_id,
+            "responseFormat": response_format,
             "metadata": metadata,
         }
         body.update({k: v for k, v in optional.items() if v is not None})
