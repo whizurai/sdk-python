@@ -81,6 +81,19 @@ class TestGenerateText:
             "metadata": {"priority": "interactive", "timeoutMs": 30000},
         }
 
+    async def test_response_format_is_sent_only_when_given(self, client):
+        client.client.request = AsyncMock(
+            return_value=fake_response(
+                200, {"id": "g", "object": "text_completion", "created": 1, "model": "m", "choices": []}
+            )
+        )
+        await client.generate_text("hi", response_format={"type": "json_object"})
+        assert client.client.request.call_args.kwargs["json"]["responseFormat"] == {
+            "type": "json_object"
+        }
+        await client.generate_text("hi")
+        assert "responseFormat" not in client.client.request.call_args.kwargs["json"]
+
     async def test_server_error_is_not_retried(self, client):
         client.client.request = AsyncMock(return_value=fake_response(503, {"error": {"message": "no_capacity"}}))
         with pytest.raises(APIError):
